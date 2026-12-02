@@ -31,12 +31,26 @@
             <button type="submit">Accedi</button>
         </form>
         <section id="editor" hidden aria-label="Giocatori">
+            <details id="cambi-panel">
+                <summary>Limiti e contatori cambi</summary>
+                <p class="hint">Un cambio è un giocatore tolto dai convocati più un altro aggiunto. Riportare un giocatore al valore precedente annulla il movimento. Azzerare il contatore non modifica le convocazioni.</p>
+                <form id="limit-all" class="inline-form">
+                    <label for="limit-all-value">Limite per tutte le fantasquadre</label>
+                    <div class="inline-row">
+                        <input id="limit-all-value" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="es. 2" required>
+                        <button type="submit">Applica a tutte</button>
+                    </div>
+                </form>
+                <button id="reset-all" type="button" class="secondary">Azzera tutti i contatori</button>
+                <div id="cambi-list"></div>
+            </details>
             <div class="filters">
                 <label for="search">Nome Giocatore</label>
                 <input id="search" type="search" autocomplete="off" placeholder="Cerca giocatore…">
                 <label for="team">Squadra</label>
                 <select id="team"><option value="">Tutte le squadre</option></select>
             </div>
+            <div id="team-summary" hidden></div>
             <p>Le modifiche vengono salvate automaticamente. È necessaria una connessione Internet.</p>
             <div id="players"></div>
         </section>

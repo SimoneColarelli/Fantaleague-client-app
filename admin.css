@@ -36,5 +36,31 @@ input[type=checkbox]:checked { background: #2563eb; border-color: #60a5fa; }
 input[type=checkbox]:checked::before { transform: translateX(20px); }
 input[type=checkbox]:disabled { opacity: .55; cursor: wait; }
 @media (prefers-reduced-motion: reduce) { input[type=checkbox]::before { transition: none; } #refresh-indicator.refreshing span { animation: none; } }
+button.secondary { background: transparent; border: 1px solid #64748b; color: #e2e8f0; }
+#cambi-panel { margin: 8px 0 20px; border: 1px solid #475569; border-radius: 12px; padding: 0 16px; }
+#cambi-panel[open] { padding-bottom: 16px; }
+#cambi-panel summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; color: #93c5fd; cursor: pointer; }
+#cambi-panel summary:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+#cambi-panel .hint { color: #cbd5e1; font-size: .9rem; margin-top: 0; }
+#reset-all { width: 100%; margin-top: 12px; }
+.inline-row { display: flex; gap: 8px; align-items: stretch; }
+.inline-row input:not([type=checkbox]) { flex: 1; width: auto; min-width: 0; }
+.inline-row button, form .inline-row button { flex: none; width: auto; margin-top: 0; padding: 12px 16px; }
+.cambi-card .inline-row input:not([type=checkbox]) { flex: 0 0 72px; }
+.cambi-card .inline-row .secondary { margin-left: auto; }
+.cambi-card { border: 1px solid #334155; border-left: 4px solid #2563eb; border-radius: 10px; margin-top: 16px; padding: 12px; overflow-wrap: anywhere; }
+.cambi-card.full { border-left-color: #f59e0b; }
+.cambi-card label { margin-top: 12px; }
+.cambi-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.cambi-counter { flex: none; padding: 2px 10px; border-radius: 999px; background: #1e3a8a; color: #dbeafe; font-weight: 700; }
+.cambi-card.full .cambi-counter, #team-summary.full strong { color: #fcd34d; }
+.cambi-card.full .cambi-counter { background: #78350f; }
+.cambi-moves, .cambi-reset-at { margin-top: 6px; font-size: .9rem; color: #cbd5e1; }
+.cambi-reset-at:empty { display: none; }
+#team-summary { margin-top: 16px; padding: 12px; border-radius: 10px; background: #1e293b; border-left: 4px solid #2563eb; overflow-wrap: anywhere; }
+#team-summary.full { border-left-color: #f59e0b; }
+#team-summary div { margin-top: 4px; font-size: .9rem; color: #cbd5e1; }
+.move-tag { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #78350f; color: #fde68a; font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.move-tag.in { background: #064e3b; color: #a7f3d0; }
 aside { border-top: 1px solid #475569; margin-top: 28px; padding-top: 12px; color: #cbd5e1; }
 [hidden] { display: none !important; }

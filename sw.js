@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'fantaleague-shell-v1';
+const CACHE = 'fantaleague-shell-v2';
 const ASSETS = ['./', './index.html', './pwa.js', './manifest.webmanifest',
     './image/icon-192.png', './image/icon-512.png', './regolamento.md',
     './admin.html', './admin.js', './admin.css'];
