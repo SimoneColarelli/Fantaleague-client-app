@@ -59,12 +59,10 @@ function fromRow(table, row) {
 
 // The whole app data, in the same structure as data.json.
 export async function readData(db) {
-    const data = {};
-    for (const table of Object.keys(TABLES)) {
-        const { rows } = await db.execute(`SELECT ${columnNames(table).join(', ')} FROM ${table} ORDER BY id`);
-        data[table] = rows.map(row => fromRow(table, row));
-    }
-    return data;
+    const tables = Object.keys(TABLES);
+    // One batch: a single round trip to the database.
+    const results = await db.batch(tables.map(table => `SELECT ${columnNames(table).join(', ')} FROM ${table} ORDER BY id`), 'read');
+    return Object.fromEntries(tables.map((table, index) => [table, results[index].rows.map(row => fromRow(table, row))]));
 }
 
 function validValue(value, type) {
