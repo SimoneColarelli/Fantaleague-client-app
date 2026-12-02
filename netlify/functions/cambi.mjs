@@ -1,6 +1,6 @@
 import { authenticated, sameOrigin, json, readBody } from '../lib/auth.mjs';
 import { connect } from '../lib/db.mjs';
-import { cambiRequest, readCambi, setLimite, resetCambi } from '../lib/players.mjs';
+import { cambiRequest, readCambi, setLimite, resetCambi, RichiestaNonValida } from '../lib/players.mjs';
 
 export const config = { path: '/api/cambi' };
 
@@ -16,11 +16,12 @@ export function createHandler(open = connect) {
             let body;
             try { body = await readBody(request); } catch { return json({ error: 'Richiesta non valida.' }, 400); }
             const action = cambiRequest(body);
-            if (!action) return json({ error: 'Richiesta non valida: indica un limite intero tra 0 e 99 o un azzeramento per una fantasquadra esistente.' }, 400);
+            if (!action) return json({ error: 'Richiesta non valida: indica un limite intero tra 0 e 99 oppure un azzeramento.' }, 400);
             const db = await open();
             const fantasquadre = action.azione === 'limite' ? await setLimite(db, action) : await resetCambi(db, action);
             return json({ fantasquadre });
         } catch (error) {
+            if (error instanceof RichiestaNonValida) return json({ error: error.message }, 400);
             console.error(error);
             return json({ error: 'Servizio non disponibile. Riprova tra poco.' }, 503);
         }
