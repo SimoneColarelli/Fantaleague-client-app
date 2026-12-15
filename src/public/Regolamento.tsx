@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm';
 import { messaggioErrore } from '../dati/api';
 import { queryDati, queryRegolamento } from '../dati/query';
 import type { Fascia } from '../domain/tipi';
-import { Barra, BloccoErrore, StatoDati, TitoloPagina } from '../ui/comuni';
+import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { data, numero } from '../ui/formato';
 import { IconaCerca, IconaChiudi, IconaGiu } from '../ui/Icone';
 import { semplice } from '../ui/testo';
@@ -260,7 +260,7 @@ export function Regolamento() {
 
   return (
     <div className="space-y-5">
-      <TitoloPagina titolo={letto?.titolo ?? 'Regolamento'} sottotitolo={sottotitolo || undefined} azioni={<StatoDati />} />
+      <TitoloPagina titolo={letto?.titolo ?? 'Regolamento'} sottotitolo={sottotitolo || undefined} />
       {corpo}
     </div>
   );

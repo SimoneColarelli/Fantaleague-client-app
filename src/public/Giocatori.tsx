@@ -4,7 +4,7 @@ import { messaggioErrore } from '../dati/api';
 import { useLega } from '../dati/useLega';
 import type { Ruolo } from '../domain/tipi';
 import type { VistaGiocatore } from '../shared/lega';
-import { Barra, BloccoErrore, StatoDati, TitoloPagina } from '../ui/comuni';
+import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { numero } from '../ui/formato';
 import { IconaCerca, IconaChiudi, IconaGiu } from '../ui/Icone';
 import { useSchermoMedio } from '../ui/useSchermo';
@@ -136,7 +136,7 @@ export function Giocatori() {
   if (!lega) {
     return (
       <div className="space-y-5">
-        <TitoloPagina titolo="Giocatori" azioni={<StatoDati />} />
+        <TitoloPagina titolo="Giocatori" />
         {query.isError ? (
           <BloccoErrore messaggio={messaggioErrore(query.error)} onRiprova={() => void query.refetch()} />
         ) : (
@@ -158,7 +158,6 @@ export function Giocatori() {
       <TitoloPagina
         titolo="Giocatori"
         sottotitolo={`${numero(lega.giocatori.length)} giocatori sotto contratto in ${lega.squadre.length} fantasquadre`}
-        azioni={<StatoDati />}
       />
 
       <div

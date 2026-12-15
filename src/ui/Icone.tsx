@@ -59,12 +59,6 @@ export const IconaAdmin = (p: PropsIcona) => (
   </Icona>
 );
 
-export const IconaAggiorna = (p: PropsIcona) => (
-  <Icona {...p}>
-    <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4" />
-  </Icona>
-);
-
 export const IconaCerca = (p: PropsIcona) => (
   <Icona {...p}>
     <circle cx="11" cy="11" r="6.5" />

@@ -1,9 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { queryDati } from '../dati/query';
-import { controllaVersione, useStatoVersione } from '../dati/versione';
-import { istante } from './formato';
-import { IconaAggiorna } from './Icone';
 
 /** Titolo della schermata, con una riga sotto e le azioni a destra. */
 export function TitoloPagina({
@@ -22,39 +17,6 @@ export function TitoloPagina({
         {sottotitolo && <div className="mt-1 text-sm text-secondario">{sottotitolo}</div>}
       </div>
       {azioni && <div className="flex shrink-0 items-center gap-2">{azioni}</div>}
-    </div>
-  );
-}
-
-/**
- * "Dati aggiornati …" con il pulsante Aggiorna, che ricontrolla la versione
- * sul server (docs/progettazione-v2.md §3.5).
- */
-export function StatoDati() {
-  const client = useQueryClient();
-  const { inCorso, ultimoControllo, errore } = useStatoVersione();
-  const { dataUpdatedAt } = useQuery(queryDati);
-  const riferimento = Math.max(ultimoControllo ?? 0, dataUpdatedAt);
-
-  let testo: string;
-  if (inCorso) testo = 'Controllo aggiornamenti…';
-  else if (errore) testo = riferimento ? `Offline: dati di ${istante(riferimento)}` : errore;
-  else testo = riferimento ? `Aggiornati ${istante(riferimento)}` : 'Dati non ancora scaricati';
-
-  return (
-    <div className="flex items-center gap-1">
-      <p className={`text-xs ${errore && !inCorso ? 'text-avviso' : 'text-tenue'}`} role="status" title={errore ?? undefined}>
-        {testo}
-      </p>
-      <button
-        type="button"
-        onClick={() => void controllaVersione(client, true)}
-        disabled={inCorso}
-        aria-label="Aggiorna i dati"
-        className="grid size-9 place-items-center rounded-full text-secondario transition-colors hover:bg-rialzo hover:text-testo active:bg-attivo disabled:opacity-60"
-      >
-        <IconaAggiorna className={`size-[18px] ${inCorso ? 'motion-safe:animate-spin' : ''}`} />
-      </button>
     </div>
   );
 }

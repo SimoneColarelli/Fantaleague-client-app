@@ -118,11 +118,11 @@ docs/                questo documento
 | Database | i dati veri | viene letto solo quando la CDN non ha la risposta |
 
 **Apertura dell'app:**
-1. L'app mostra subito i dati locali, anche offline, con "Dati aggiornati al …".
+1. L'app mostra subito i dati locali, anche offline.
 2. Chiede `GET /api/versione` (circa 50 byte). Risponde la CDN, senza function né database.
 3. Se la versione è uguale a quella locale, finisce qui. Se è diversa, scarica `GET /api/dati` e gli altri dati che l'utente sta guardando, e li salva in locale.
 
-Il controllo della versione si ripete quando si torna sull'app (al massimo una volta al minuto) e con il pulsante "Aggiorna".
+Il controllo della versione si ripete quando si torna sull'app o torna la connessione (al massimo una volta al minuto). È del tutto automatico: per scelta dell'utente (15/12/2026) non ci sono indicatori "Dati aggiornati al …" né un pulsante "Aggiorna". Se il server non risponde, l'app continua con i dati locali senza avvisi.
 
 **Intestazioni delle API pubbliche** (tutte GET):
 - per la CDN: `Netlify-CDN-Cache-Control: public, durable, s-maxage=31536000`, cioè fino a nuova modifica;
@@ -480,7 +480,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 ### Client pubblico (mobile first, tema scuro attuale rinnovato)
 
 - **Navigazione:** barra in basso con quattro voci: Fantasquadre, Giocatori, Operazioni, Simulatori. In alto: nome della lega, stagione, badge "Mercato aperto" o "Mercato chiuso", icona del Regolamento e pulsante Admin.
-- **Dati locali:** l'app si apre subito con i dati salvati, anche offline. Un indicatore mostra "Dati aggiornati al …" e un pulsante "Aggiorna" ricontrolla la versione (§3.5).
+- **Dati locali:** l'app si apre subito con i dati salvati, anche offline, e controlla da sola se ce ne sono di nuovi (§3.5). Nessun indicatore né pulsante di aggiornamento.
 - **Fantasquadre:**
   - selettore a schede scorrevoli;
   - card con FM, valore rosa e patrimonio, ciascuno con lo scostamento dalla media;
@@ -541,7 +541,7 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 | Fase | Contenuto | Obiettivo |
 |---|---|---|
 | M0 | Setup del progetto, database, modulo di dominio con test | fatto il 14/12/2026, comprese le tabelle sul ramo `dev` di Neon |
-| M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatto il 15/12/2026 sul ramo `dev`. Manca la prova della cache della CDN, che richiede un deploy preview (§11) |
+| M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatta il 15/12/2026. Cache della CDN provata sul deploy preview della PR #2: dalla seconda richiesta `/api/versione`, `/api/dati` e `/api/regolamento` arrivano dalla cache durevole senza invocare la function |
 | M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | inizio gennaio |
 | M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | inizio gennaio |
 | M4 | Aggiornamenti dal file 1: versione minima in produzione | prima dell'aggiornamento di inizio sessione invernale |

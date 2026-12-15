@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conSegno, data, decimale, istante, numero, percentualeConSegno, plurale } from './formato';
+import { conSegno, data, decimale, numero, percentualeConSegno, plurale } from './formato';
 
 describe('formato', () => {
   it('numeri all\'italiana, con segno vero e zero senza segno', () => {
@@ -17,12 +17,8 @@ describe('formato', () => {
     expect(percentualeConSegno(0.04)).toBe('0,0%');
   });
 
-  it('date e istanti nel fuso di Roma', () => {
+  it('date', () => {
     expect(data('2026-09-07')).toBe('07/09/2026');
-    const adesso = Date.parse('2026-12-14T20:30:00Z');
-    expect(istante(Date.parse('2026-12-14T20:08:00Z'), adesso)).toBe('oggi alle 21:08');
-    expect(istante(Date.parse('2026-12-13T08:15:00Z'), adesso)).toBe('ieri alle 09:15');
-    expect(istante(Date.parse('2026-12-10T20:08:00Z'), adesso)).toBe('il 10/12 alle 21:08');
   });
 
   it('plurali', () => {

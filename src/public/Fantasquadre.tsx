@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { useLega } from '../dati/useLega';
-import { Barra, BloccoErrore, StatoDati, TitoloPagina } from '../ui/comuni';
+import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { useSchermoMedio } from '../ui/useSchermo';
 import { RigheGiocatori, TabellaGiocatori } from './giocatori/elenco';
 import { SchedaGiocatore, useGiocatoreAperto } from './giocatori/SchedaGiocatore';
@@ -40,7 +40,7 @@ export function Fantasquadre() {
   if (!lega) {
     return query.isError ? (
       <div className="space-y-6">
-        <TitoloPagina titolo="Fantasquadre" azioni={<StatoDati />} />
+        <TitoloPagina titolo="Fantasquadre" />
         <BloccoErrore messaggio={messaggioErrore(query.error)} onRiprova={() => void query.refetch()} />
       </div>
     ) : (
@@ -62,7 +62,6 @@ export function Fantasquadre() {
         <TitoloPagina
           titolo={vista.squadra.nome}
           sottotitolo={<Esito vista={vista} mercatoAperto={lega.mercatoAperto} />}
-          azioni={<StatoDati />}
         />
         <Valori vista={vista} medie={lega.medie} />
         <div className="grid gap-4 lg:grid-cols-6">
