@@ -15,6 +15,7 @@ import { numero } from '../ui/formato';
 import { IconaGiu } from '../ui/Icone';
 import { CardOperazione } from '../ui/operazioni';
 import { inviaJson, queryOperazioniAdmin, useScrittura } from './api';
+import { ModuloAggiornamento } from './Aggiornamento';
 import { ConDatiAdmin } from './comuni';
 import { Avvisi, Campo, CLASSE_CAMPO, MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
 import {
@@ -53,6 +54,13 @@ const TIPI = [
     etichetta: 'Movimento FM',
     titolo: 'Movimento FM',
     descrizione: "Premi, multe e correzioni. È l'unica operazione che può portare gli FM sotto zero.",
+  },
+  {
+    id: 'aggiornamento',
+    etichetta: 'Aggiornamento',
+    titolo: 'Aggiornamento dal listone',
+    descrizione:
+      'Carica il listone di Fantacalcio.it (file 1). Ogni tipo aggiorna anche ruoli, nome e squadra di Serie A; l’anteprima elenca ogni giocatore che cambia e segnala i cambi di ruolo. Prima di registrarlo si salva un backup.',
   },
 ] as const;
 type TipoNuova = (typeof TIPI)[number]['id'];
@@ -157,6 +165,8 @@ function ModuloNuova({
       return <ModuloFinePrestito lega={lega} prestitoIniziale={prestito} />;
     case 'movimento-fm':
       return <MovimentoFm lega={lega} />;
+    case 'aggiornamento':
+      return <ModuloAggiornamento lega={lega} />;
   }
 }
 

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { messaggioErrore } from '../dati/api';
 import { queryOperazione } from '../dati/query';
-import type { OperazioneApi, RigaOperazioneApi, TipoOperazione } from '../shared/api';
+import type { DettagliAggiornamento, OperazioneApi, RigaOperazioneApi, TipoOperazione } from '../shared/api';
 import { Barra } from './comuni';
 import { conSegno, data, numero } from './formato';
 
@@ -23,6 +23,30 @@ export const NOMI_TIPI: Record<TipoOperazione, string> = {
   aggiornamento_quotazioni: 'Aggiornamento delle quotazioni',
   aggiornamento_serie_a: 'Aggiornamento della Serie A',
 };
+
+/** Aggiornamenti dal file 1 (§5.4): toccano tanti giocatori di tutte le squadre. */
+export const isAggiornamento = (tipo: TipoOperazione) => tipo.startsWith('aggiornamento_');
+
+/** Cambi di Serie A e di anagrafica di un aggiornamento: "esce dalla Serie A · Inter → Milan · ruolo A → C". */
+export function cambiAnagrafica(dettagli: unknown): string[] {
+  const d = dettagli as DettagliAggiornamento | null;
+  if (!d) return [];
+  const voci: string[] = [];
+  if (d.inSerieADopo !== undefined) voci.push(d.inSerieADopo ? 'torna in Serie A' : 'esce dalla Serie A');
+  const prima = d.anagraficaPrima;
+  const dopo = d.anagraficaDopo;
+  if (prima && dopo) {
+    if (prima.squadraSerieA !== dopo.squadraSerieA) {
+      voci.push(prima.squadraSerieA ? `${prima.squadraSerieA} → ${dopo.squadraSerieA}` : dopo.squadraSerieA);
+    }
+    if (prima.ruolo !== dopo.ruolo) voci.push(`ruolo ${prima.ruolo} → ${dopo.ruolo}`);
+    if (prima.ruoli.join() !== dopo.ruoli.join()) {
+      voci.push(`ruoli Mantra ${prima.ruoli.join('/') || '–'} → ${dopo.ruoli.join('/') || '–'}`);
+    }
+    if (prima.nome !== dopo.nome) voci.push(`prima «${prima.nome}»`);
+  }
+  return voci;
+}
 
 /** Scadenza come mese e anno: 2030-06-30 → "06/2030". */
 function meseAnno(d: string): string {
@@ -82,6 +106,9 @@ function squadre(op: OperazioneApi, ctx: Contesto): string {
   const a = nomeSquadra(ctx, op.fantasquadraAId);
   const b = nomeSquadra(ctx, op.fantasquadraBId);
   if (op.tipo === 'fine_prestito') return `${b} → ${a}`;
+  if (isAggiornamento(op.tipo)) {
+    return op.numeroRighe === 1 ? '1 giocatore cambia' : `${numero(op.numeroRighe)} giocatori cambiano`;
+  }
   return a && b ? `${a} ⇄ ${b}` : a || b;
 }
 
@@ -196,6 +223,45 @@ function Righe({ op, righe, ctx }: { op: OperazioneApi; righe: RigaOperazioneApi
           })}
         </Gruppo>
       );
+    case 'aggiornamento_totale':
+    case 'aggiornamento_quotazioni':
+    case 'aggiornamento_serie_a': {
+      // Per squadra; chi non ha un contratto in fondo, con i soli cambi di Serie A e di anagrafica.
+      const campo = op.tipo === 'aggiornamento_totale' ? 'valoreSvincolo' : 'quotazione';
+      const principale = (r: RigaOperazioneApi) =>
+        op.tipo !== 'aggiornamento_serie_a' && r.prima && r.dopo && r.prima[campo] !== r.dopo[campo];
+      return perSquadra(
+        (id) => (id === 0 ? 'Senza contratto' : nomeSquadra(ctx, id)),
+        op.tipo === 'aggiornamento_serie_a' ? null : op.tipo === 'aggiornamento_totale' ? 'valore' : 'quotazione',
+        (r) => {
+          if (principale(r)) {
+            return (
+              <>
+                <span className="text-secondario">{numero(r.prima![campo])} → </span>
+                <span className="font-semibold">{numero(r.dopo![campo])}</span>
+              </>
+            );
+          }
+          const d = r.dettagli as DettagliAggiornamento | null;
+          if (d?.inSerieADopo === false) return <span className="text-negativo">fuori Serie A</span>;
+          if (d?.inSerieADopo === true) return <span className="text-positivo">in Serie A</span>;
+          return null;
+        },
+        (r) => {
+          const voci: string[] = [];
+          if (r.prima && r.dopo) {
+            if (campo !== 'quotazione' && r.prima.quotazione !== r.dopo.quotazione) {
+              voci.push(`quotazione ${numero(r.prima.quotazione)} → ${numero(r.dopo.quotazione)}`);
+            }
+            if (r.prima.dq !== r.dopo.dq) voci.push(`dq ${conSegno(r.prima.dq)} → ${conSegno(r.dopo.dq)}`);
+          }
+          const anagrafica = cambiAnagrafica(r.dettagli);
+          // La Serie A è già nel valore quando non c'è altro da mostrare.
+          voci.push(...(principale(r) ? anagrafica : anagrafica.filter((v) => !v.includes('Serie A'))));
+          return voci.join(' · ') || null;
+        },
+      );
+    }
     default:
       return (
         <Gruppo titolo={null} legenda={null}>

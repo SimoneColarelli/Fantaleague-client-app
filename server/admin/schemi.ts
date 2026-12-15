@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   MAX_CARATTERI_REGOLAMENTO,
   type ModificheRose,
+  type RichiestaAggiornamento,
   type RichiestaAnnullamento,
   type RichiestaFantasquadra,
   type RichiestaFinePrestito,
@@ -134,6 +135,25 @@ export const schemaFantasquadra = z.object({
   supercoppe: conteggio,
 });
 
+/** Righe del foglio «Tutti» già lette dal client: al massimo qualche migliaio di giocatori. */
+export const schemaAggiornamento = z.object({
+  versione,
+  data,
+  listone: z
+    .array(
+      z.object({
+        idFantacalcio: id,
+        nome: z.string().trim().min(1).max(100),
+        ruolo: z.enum(['P', 'D', 'C', 'A']),
+        ruoli: z.array(z.string().trim().min(1).max(10)).max(10),
+        squadraSerieA: z.string().trim().max(60),
+        quotazione: z.number().int().min(1).max(100000),
+      }),
+    )
+    .min(1)
+    .max(5000),
+});
+
 export const schemaRegolamento = z.object({
   versione,
   markdown: z.string().max(MAX_CARATTERI_REGOLAMENTO),
@@ -155,4 +175,5 @@ const _svincolo: z.ZodType<RichiestaSvincolo> = schemaSvincolo;
 const _soloData: z.ZodType<Omit<RichiestaProlungamento, 'contrattoId'> & Omit<RichiestaFinePrestito, 'prestitoId'>> =
   schemaSoloData;
 const _annullamento: z.ZodType<RichiestaAnnullamento> = schemaAnnullamento;
-void [_rose, _movimento, _fantasquadra, _scambio, _prestiti, _svincolo, _soloData, _annullamento];
+const _aggiornamento: z.ZodType<RichiestaAggiornamento> = schemaAggiornamento;
+void [_rose, _movimento, _fantasquadra, _scambio, _prestiti, _svincolo, _soloData, _annullamento, _aggiornamento];

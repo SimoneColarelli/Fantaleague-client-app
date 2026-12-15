@@ -109,6 +109,25 @@ export type TipoOperazione =
   | 'aggiornamento_quotazioni'
   | 'aggiornamento_serie_a';
 
+/** Anagrafica di un giocatore che un aggiornamento dal file 1 può cambiare. */
+export interface AnagraficaApi {
+  nome: string;
+  ruolo: Ruolo;
+  ruoli: string[];
+  squadraSerieA: string;
+}
+
+/**
+ * `dettagli` di una riga di aggiornamento dal file 1 (§5.4): servono allo
+ * storico e all'annullamento. Ci sono solo i campi cambiati.
+ */
+export interface DettagliAggiornamento {
+  inSerieAPrima?: boolean;
+  inSerieADopo?: boolean;
+  anagraficaPrima?: AnagraficaApi;
+  anagraficaDopo?: AnagraficaApi;
+}
+
 /** Valori di un contratto prima o dopo un'operazione (`righe_operazione`). */
 export interface StatoContratto {
   fantasquadraId: number;

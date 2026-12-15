@@ -7,7 +7,8 @@ import { ricalcolaValore } from './valore';
  * - `quotazioni`: Serie A e quotazioni;
  * - `serie_a`: solo Serie A.
  *
- * Tutte aggiornano anche nome, ruoli e squadra di Serie A dell'anagrafica.
+ * Tutte aggiornano anche nome, ruolo, ruoli Mantra e squadra di Serie A
+ * dell'anagrafica, e segnalano i cambi di ruolo dei giocatori con contratto.
  */
 export type TipoAggiornamento = 'totale' | 'quotazioni' | 'serie_a';
 
@@ -85,6 +86,31 @@ function stessaAnagrafica(a: Anagrafica, b: Anagrafica): boolean {
 /** Quota oltre la quale l'anteprima avvisa che troppi giocatori escono dalla Serie A. */
 const SOGLIA_USCITE = 0.1;
 
+const giocatoriDi = (n: number) => (n === 1 ? '1 giocatore' : `${n} giocatori`);
+
+/**
+ * Cambi di ruolo dei giocatori con contratto, da controllare nell'anteprima:
+ * il ruolo classico (P/D/C/A) conta per i portieri minimi, i ruoli Mantra
+ * si vedono nelle rose. Elenchi separati, perché le sigle si somigliano.
+ */
+export function avvisiRuoli(variazioni: readonly VariazioneGiocatore[]): string[] {
+  const perNome = [...variazioni].sort((a, b) => a.dopo.nome.localeCompare(b.dopo.nome, 'it'));
+  const classici = perNome.filter((v) => v.prima.ruolo !== v.dopo.ruolo);
+  const mantra = perNome.filter((v) => v.prima.ruoli.join(';') !== v.dopo.ruoli.join(';'));
+  const avvisi: string[] = [];
+  if (classici.length > 0) {
+    const elenco = classici.map((v) => `${v.dopo.nome} ${v.prima.ruolo} → ${v.dopo.ruolo}`).join(', ');
+    avvisi.push(`Cambia il ruolo di ${giocatoriDi(classici.length)}: ${elenco}.`);
+  }
+  if (mantra.length > 0) {
+    const elenco = mantra
+      .map((v) => `${v.dopo.nome} ${v.prima.ruoli.join('/') || '–'} → ${v.dopo.ruoli.join('/') || '–'}`)
+      .join(', ');
+    avvisi.push(`Cambiano i ruoli Mantra di ${giocatoriDi(mantra.length)}: ${elenco}.`);
+  }
+  return avvisi;
+}
+
 /**
  * Aggiornamento dal file 1 (§5.4). Per ogni contratto aperto:
  * - assente da "Tutti": fuori Serie A, il resto invariato;
@@ -132,14 +158,14 @@ export function calcolaAggiornamento(input: InputAggiornamento): Esito<Risultato
 
   const avvisi: string[] = [];
   const idConContratto = new Set(input.contratti.map((c) => c.idFantacalcio));
-  const uscite = giocatori.filter(
-    (v) => v.prima.inSerieA && !v.dopo.inSerieA && idConContratto.has(v.idFantacalcio),
-  ).length;
+  const conContratto = giocatori.filter((v) => idConContratto.has(v.idFantacalcio));
+  const uscite = conContratto.filter((v) => v.prima.inSerieA && !v.dopo.inSerieA).length;
   if (input.contratti.length > 0 && uscite / input.contratti.length > SOGLIA_USCITE) {
     avvisi.push(
       `${uscite} giocatori con contratto risultano fuori dalla Serie A: controlla di aver caricato il listone giusto (foglio «Tutti»).`,
     );
   }
+  avvisi.push(...avvisiRuoli(conContratto));
 
   return riuscito({ giocatori, contratti }, avvisi);
 }

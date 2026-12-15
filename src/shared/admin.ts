@@ -3,6 +3,8 @@
 // con gli schemi di server/admin/schemi.ts, che corrispondono a questi tipi.
 // Niente zod qui: il client non deve scaricarlo.
 
+import type { TipoAggiornamento } from '../domain/aggiornamenti';
+import type { GiocatoreListone } from '../domain/listone';
 import type { DatiApi, OperazioneApi } from './api';
 
 /** Parola da digitare per confermare parametri e fasce (doppia conferma, §9). */
@@ -95,6 +97,22 @@ export interface RichiestaFinePrestito {
   prestitoId: number;
   data: string;
 }
+
+/**
+ * Aggiornamento dal file 1 (§5.4): il client legge il foglio «Tutti» del
+ * listone e manda le sue righe a /api/admin/import/<percorso>.
+ */
+export interface RichiestaAggiornamento {
+  versione: number;
+  data: string;
+  listone: GiocatoreListone[];
+}
+
+export const PERCORSI_AGGIORNAMENTO: Record<TipoAggiornamento, string> = {
+  totale: 'aggiornamento-totale',
+  quotazioni: 'aggiornamento-quotazioni',
+  serie_a: 'aggiornamento-serie-a',
+};
 
 export interface RichiestaAnnullamento {
   versione: number;

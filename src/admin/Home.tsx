@@ -185,6 +185,11 @@ const SCORCIATOIE = [
     testo: 'Scambi, prestiti, svincoli, prolungamenti e FM. Annulla l’ultima.',
   },
   {
+    a: '/admin/operazioni?nuova=aggiornamento',
+    titolo: 'Aggiornamento dal listone',
+    testo: 'Quotazioni, dq, valori, Serie A e ruoli dal file di Fantacalcio.it.',
+  },
+  {
     a: '/admin/impostazioni#backup',
     titolo: 'Backup',
     testo: 'Scarica una copia di tutti i dati o ripristinala.',
@@ -203,7 +208,7 @@ function Scorciatoie() {
         <Link
           key={s.a}
           to={s.a}
-          className="block rounded-2xl bg-superficie px-4 py-3.5 transition-colors hover:bg-rialzo active:bg-attivo"
+          className="block rounded-2xl bg-superficie px-4 py-3.5 transition-colors hover:bg-rialzo active:bg-attivo sm:odd:last:col-span-2"
         >
           <span className="block text-sm font-medium">{s.titolo}</span>
           <span className="mt-0.5 block text-sm text-secondario">{s.testo}</span>

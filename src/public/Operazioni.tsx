@@ -94,7 +94,7 @@ export function Operazioni() {
     return [...gruppi];
   }, [filtrate]);
 
-  const titolo = <TitoloPagina titolo="Operazioni" sottotitolo="Scambi, prestiti, svincoli, prolungamenti e FM." />;
+  const titolo = <TitoloPagina titolo="Operazioni" sottotitolo="Scambi, prestiti, svincoli, prolungamenti, FM e aggiornamenti." />;
 
   if (!query.data || !lega) {
     const errore = query.error ?? queryLega.error;

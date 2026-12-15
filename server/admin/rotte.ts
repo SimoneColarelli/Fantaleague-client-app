@@ -7,9 +7,11 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { z } from 'zod';
 import * as s from '../../db/schema';
+import type { TipoAggiornamento } from '../../src/domain/aggiornamenti';
 import { riuscito, type Esito } from '../../src/domain/tipi';
 import {
   PAROLA_RIPRISTINO,
+  PERCORSI_AGGIORNAMENTO,
   type AnteprimaOperazioneApi,
   type DatiAdminApi,
   type EsitoMercatoApi,
@@ -19,6 +21,7 @@ import {
 } from '../../src/shared/admin';
 import { transazioneSu, type Db } from '../db';
 import { costruisciOperazioni, leggiDati } from '../letture';
+import { preparaAggiornamento, registraAggiornamento } from '../operazioni/aggiornamento';
 import { annullaOperazione, ultimaOperazione, verificaAnnullamento } from '../operazioni/annullamento';
 import {
   anteprimaOperazione,
@@ -47,6 +50,7 @@ import {
 import { anteprimaMovimentoFm, cambiaStatoMercato, registraMovimentoFm } from './mercato';
 import { salvaModificheRose } from './rose';
 import {
+  schemaAggiornamento,
   schemaAnnullamento,
   schemaFantasquadra,
   schemaFasce,
@@ -325,6 +329,22 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
         : null,
     });
   });
+
+  // ——— Aggiornamenti dal file 1 (§5.4) ———
+
+  for (const [tipo, percorso] of Object.entries(PERCORSI_AGGIORNAMENTO) as [TipoAggiornamento, string][]) {
+    app.post(`/import/${percorso}`, async (c) => {
+      const richiesta = await leggiCorpo(c, schemaAggiornamento);
+      return operazione(
+        c,
+        richiesta.versione,
+        richiesta,
+        (ctx, r) => preparaAggiornamento(tipo, ctx, r),
+        (ctx, r) => registraAggiornamento(tipo, ctx, r),
+        "L'aggiornamento non si può registrare.",
+      );
+    });
+  }
 
   app.post('/operazioni/ultima/annulla', async (c) => {
     const { versione, operazioneId } = await leggiCorpo(c, schemaAnnullamento);

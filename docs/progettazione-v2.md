@@ -322,9 +322,17 @@ Le altre due varianti:
 
 Regole comuni:
 - una quotazione vuota o pari a 0 vale 1;
-- a ogni import si aggiornano anche nome, ruoli e squadra di Serie A nell'anagrafica;
+- a ogni import, di qualunque tipo, si aggiornano anche nome, ruolo (P/D/C/A), ruoli Mantra e squadra di Serie A nell'anagrafica dei giocatori presenti nel foglio "Tutti";
+- **controllo dei ruoli:** l'anteprima elenca i giocatori con contratto che cambiano ruolo, in due avvisi separati (ruolo classico e ruoli Mantra, perché le sigle si somigliano). A mercato chiuso avvisa anche se l'aggiornamento porta una squadra fuori regola (§5.2), per esempio un portiere che diventa difensore e lascia la squadra sotto i portieri minimi, o troppe uscite dalla Serie A; i problemi che c'erano già non si ripetono. Sono avvisi, non blocchi;
 - il flusso è sempre: carico il file → anteprima con l'elenco delle variazioni → conferma → operazione registrata, annullabile;
 - se più del 10% dei giocatori con contratto risulterebbe fuori dalla Serie A, l'anteprima avvisa di controllare il file (per esempio un foglio sbagliato).
+
+Come funziona:
+- il file si legge nel browser: l'admin sceglie l'xlsx, la pagina legge il foglio "Tutti" e manda al server solo le sue righe; il server le confronta con l'anagrafica e con i contratti aperti;
+- si confrontano solo i giocatori già nell'anagrafica della lega; gli altri del listone si ignorano (i nuovi arrivano con l'import dell'asta);
+- l'operazione ha una riga per ogni giocatore che cambia: per chi ha un contratto i valori prima e dopo, per tutti i cambi di Serie A e di anagrafica (in `dettagli`);
+- l'anteprima si blocca se la data è futura, se un id compare due volte o se il listone non cambia niente;
+- prima di registrare si salva un backup automatico; le righe si scrivono con poche istruzioni, così anche centinaia di giocatori stanno nei tempi della function.
 
 ### 5.5 Scambio definitivo (squadre A e B)
 
@@ -422,7 +430,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 - Le fini automatiche dei prestiti (motivo "scadenza") non contano come ultima operazione: si annulla quella prima.
 - Uno scambio di prestiti non si può più annullare quando uno dei suoi prestiti è già finito.
 - Se il mercato è stato chiuso dopo l'operazione, i contratti che l'annullamento riapre restano non prolungabili (§5.6).
-- Si possono annullare scambi definitivi, scambi di prestiti, svincoli, prolungamenti, fini anticipate dei prestiti e movimenti FM.
+- Si possono annullare scambi definitivi, scambi di prestiti, svincoli, prolungamenti, fini anticipate dei prestiti, movimenti FM e aggiornamenti dal file 1. Annullando un aggiornamento tornano quotazione, dq, valore e anagrafica di prima; la Serie A torna come prima solo se nessuno l'ha cambiata a mano dopo.
 
 ### 5.15 Medie e scostamenti (scheda fantasquadra)
 
@@ -507,7 +515,7 @@ Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono,
 - **Home:** stato del mercato (apri/chiudi, con conferma; la chiusura chiude anche i prolungamenti, con doppia conferma se ce ne sono ancora), avvisi sulle rose, scorciatoie, "Aggiorna il sito".
 - **Operazioni:** procedura guidata per ogni tipo, con l'anteprima dei calcoli e i messaggi di blocco; elenco con "Annulla ultima operazione".
 - **Rose:** per ogni squadra, interruttori per convocato (con il contatore dei cambi) e Serie A, salvati in blocco con un solo "Salva". Toccando un giocatore compaiono "Prolunga il contratto", "Svincola" o "Termina il prestito", che aprono il modulo dell'operazione già compilato.
-- **Import:** asta, aggiornamenti, scadenze, sempre con il flusso carica → anteprima → conferma.
+- **Import:** nella pagina Operazioni, accanto agli altri tipi, sempre con il flusso carica → anteprima → conferma. Con la M4 c'è l'aggiornamento dal listone (con una scorciatoia nella Home); l'asta e le scadenze arrivano con la M5.
 - **Impostazioni:** parametri e fasce (con doppia conferma), fantasquadre e palmarès, regolamento, backup e ripristino, export per Leghe.
 
 ## 9. Sicurezza
@@ -556,10 +564,11 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 | M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatta il 15/12/2026. Cache della CDN provata sul deploy preview della PR #2: dalla seconda richiesta `/api/versione`, `/api/dati` e `/api/regolamento` arrivano dalla cache durevole senza invocare la function |
 | M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | fatta il 15/12/2026, provata in locale con `npm run dev:prova`. Per provarla sul deploy preview servono le credenziali admin di quel contesto (§13) |
 | M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | fatta il 15/12/2026, provata in locale con `npm run dev:prova` |
-| M4 | Aggiornamenti dal file 1: versione minima in produzione | prima dell'aggiornamento di inizio sessione invernale |
+| M4 | Aggiornamenti dal file 1: versione minima in produzione | aggiornamenti fatti il 15/12/2026, provati in locale con `npm run dev:prova` sul listone reale. Manca il passaggio in produzione (§13), da fare prima dell'aggiornamento di inizio sessione invernale |
 | M5 | Import dell'asta, export per Leghe, scadenze | prima dell'asta invernale (febbraio) |
 
 ## 13. Punti aperti
 
-1. **[DA FARE] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` vanno impostate su Netlify per il solo contesto deploy-preview, diverse da quelle di produzione (§9). Le sceglie l'utente.
+1. **[FATTO il 15/12/2026] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` sono impostate su Netlify per il solo contesto deploy-preview; quelle di produzione saranno diverse (§9).
 2. **[DA DEFINIRE] Nomi delle squadre su Leghe** (`nome_leghe`): l'utente li indica più avanti. Fino ad allora, nel file post asta, "curatta" e "Delorian FC" vanno associati a mano.
+3. **[DA FARE] Passaggio in produzione (fine M4):** tabelle sul ramo di produzione di Neon, `npm run db:migra-v1` sui dati live più recenti (§10), variabili d'ambiente del contesto di produzione su Netlify (`DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, diverse da quelle del deploy preview), poi il merge della PR #2 in `main`. Ogni passo si fa con l'utente.

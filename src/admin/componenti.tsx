@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type ReactNode } from 'react';
 import type { EsitoScritturaApi } from '../shared/admin';
 import { IconaAttenzione } from '../ui/Icone';
 import { erroriDi, inviaJson } from './api';
@@ -234,5 +234,39 @@ export function ConfermaParola({
         </Pulsante>
       </div>
     </form>
+  );
+}
+
+/** Pulsante che apre la scelta di un file (l'input vero resta nascosto). */
+export function SceltaFile({
+  accetta,
+  testo,
+  onFile,
+  disabilitato = false,
+}: {
+  accetta: string;
+  testo: string;
+  onFile: (file: File) => void;
+  disabilitato?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept={accetta}
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) onFile(file);
+        }}
+      />
+      <Pulsante tono="neutro" disabled={disabilitato} onClick={() => input.current?.click()}>
+        {testo}
+      </Pulsante>
+    </>
   );
 }

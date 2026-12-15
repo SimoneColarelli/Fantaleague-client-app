@@ -8,7 +8,7 @@ import type { VistaGiocatore, VistaLega } from '../../shared/lega';
 import { Barra, BloccoErrore } from '../../ui/comuni';
 import { conSegno, data, numero } from '../../ui/formato';
 import { IconaChiudi } from '../../ui/Icone';
-import { NOMI_TIPI } from '../../ui/operazioni';
+import { cambiAnagrafica, isAggiornamento, NOMI_TIPI } from '../../ui/operazioni';
 import { NOME_RUOLO, PillolaStato, ruoliMantra } from './elenco';
 
 /** Giocatore aperto nel pannello, nel parametro `g` dell'indirizzo. */
@@ -188,21 +188,23 @@ function Storico({ g, lega }: { g: VistaGiocatore; lega: VistaLega }) {
 function VoceStorico({ v, lega }: { v: VoceStoricoApi; lega: VistaLega }) {
   const da = v.daFantasquadraId ? lega.nomi.get(v.daFantasquadraId) : undefined;
   const a = v.aFantasquadraId ? lega.nomi.get(v.aFantasquadraId) : undefined;
-  const passaggio = da && a ? `${da} → ${a}` : (a ?? da);
+  // Un aggiornamento dal listone non sposta il giocatore: niente squadre.
+  const passaggio = isAggiornamento(v.tipo) ? undefined : da && a ? `${da} → ${a}` : (a ?? da);
 
   const cambi: string[] = [];
   if (v.prima && v.dopo) {
-    const voci: [string, number, number][] = [
-      ['prezzo', v.prima.prezzoAcquisto, v.dopo.prezzoAcquisto],
-      ['valore', v.prima.valoreSvincolo, v.dopo.valoreSvincolo],
-      ['quotazione', v.prima.quotazione, v.dopo.quotazione],
-      ['dq', v.prima.dq, v.dopo.dq],
+    const voci: [string, number, number, (n: number) => string][] = [
+      ['prezzo', v.prima.prezzoAcquisto, v.dopo.prezzoAcquisto, numero],
+      ['valore', v.prima.valoreSvincolo, v.dopo.valoreSvincolo, numero],
+      ['quotazione', v.prima.quotazione, v.dopo.quotazione, numero],
+      ['dq', v.prima.dq, v.dopo.dq, conSegno],
     ];
-    for (const [nome, prima, dopo] of voci) {
-      if (prima !== dopo) cambi.push(`${nome} ${numero(prima)} → ${numero(dopo)}`);
+    for (const [nome, prima, dopo, formato] of voci) {
+      if (prima !== dopo) cambi.push(`${nome} ${formato(prima)} → ${formato(dopo)}`);
     }
     if (v.prima.scadenza !== v.dopo.scadenza) cambi.push(`scadenza ${data(v.prima.scadenza)} → ${data(v.dopo.scadenza)}`);
   }
+  cambi.push(...cambiAnagrafica(v.dettagli));
 
   return (
     <li className="border-t border-linea py-3 first:border-t-0">

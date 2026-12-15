@@ -11,23 +11,22 @@ import type { DataIso } from '../../src/domain/tipi';
 import type { StatoContratto, TipoOperazione } from '../../src/shared/api';
 import type { Db } from '../db';
 import { chiudiPrestitiScaduti, ErroreScrittura, type ContestoScrittura } from '../scritture';
+import { ripristinaAggiornamento, TIPI_AGGIORNAMENTO } from './aggiornamento';
 
 /** Tipi che si possono annullare; gli import arrivano con le fasi successive. */
-const ANNULLABILI: ReadonlySet<TipoOperazione> = new Set([
+const ANNULLABILI: ReadonlySet<TipoOperazione> = new Set<TipoOperazione>([
   'scambio_definitivo',
   'scambio_prestiti',
   'svincolo',
   'prolungamento',
   'fine_prestito',
   'movimento_fm',
+  ...TIPI_AGGIORNAMENTO,
 ]);
 
 const NOMI_TIPI: Partial<Record<TipoOperazione, string>> = {
   asta: "l'asta",
   scadenze_contratti: 'le scadenze dei contratti',
-  aggiornamento_totale: "l'aggiornamento dei valori",
-  aggiornamento_quotazioni: "l'aggiornamento delle quotazioni",
-  aggiornamento_serie_a: "l'aggiornamento della Serie A",
 };
 
 export interface OperazioneDaAnnullare {
@@ -163,6 +162,11 @@ export async function annullaOperazione(ctx: ContestoScrittura, operazioneId: nu
   if (errori.length > 0) throw new ErroreScrittura(422, "L'operazione non si può annullare.", errori);
 
   const righe = await tx.select().from(s.righeOperazione).where(eq(s.righeOperazione.operazioneId, op.id));
+  if (TIPI_AGGIORNAMENTO.has(op.tipo)) {
+    // Centinaia di righe: si ripristinano con poche istruzioni.
+    await ripristinaAggiornamento(tx, righe);
+    return concludiAnnullamento(ctx, op);
+  }
 
   // 1. Contratti nati con l'operazione: si eliminano. I cambi dei convocati
   //    fatti nel frattempo passano al contratto di prima, così restano contati.
@@ -253,9 +257,13 @@ export async function annullaOperazione(ctx: ContestoScrittura, operazioneId: nu
       .where(and(eq(s.giocatori.id, r.giocatoreId), eq(s.giocatori.inSerieA, d.inSerieADopo as boolean)));
   }
 
-  // 7. Movimenti FM e operazione.
-  await tx.delete(s.movimentiFm).where(eq(s.movimentiFm.operazioneId, op.id));
-  await tx
+  return concludiAnnullamento(ctx, op);
+}
+
+/** 7. Movimenti FM e operazione, poi i prestiti finiti per data. */
+async function concludiAnnullamento(ctx: ContestoScrittura, op: OperazioneDaAnnullare): Promise<OperazioneDaAnnullare> {
+  await ctx.tx.delete(s.movimentiFm).where(eq(s.movimentiFm.operazioneId, op.id));
+  await ctx.tx
     .update(s.operazioni)
     .set({ annullataIl: sql`now()` })
     .where(eq(s.operazioni.id, op.id));

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { queryRegolamento } from '../dati/query';
 import {
@@ -12,41 +12,7 @@ import { leggiJson } from '../dati/api';
 import { numero } from '../ui/formato';
 import { chiaviAdmin, inviaJson, useScrittura } from './api';
 import { giorno, istante } from './comuni';
-import { ConfermaParola, MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
-
-/** Pulsante che apre la scelta di un file (l'input vero resta nascosto). */
-function SceltaFile({
-  accetta,
-  testo,
-  onFile,
-  disabilitato = false,
-}: {
-  accetta: string;
-  testo: string;
-  onFile: (file: File) => void;
-  disabilitato?: boolean;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        accept={accetta}
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) onFile(file);
-        }}
-      />
-      <Pulsante tono="neutro" disabled={disabilitato} onClick={() => input.current?.click()}>
-        {testo}
-      </Pulsante>
-    </>
-  );
-}
+import { ConfermaParola, MessaggioErrore, MessaggioEsito, Pulsante, SceltaFile, Sezione } from './componenti';
 
 const kb = (byte: number) => `${numero(Math.max(1, Math.round(byte / 1024)))} KB`;
 

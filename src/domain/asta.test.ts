@@ -253,10 +253,45 @@ describe('aggiornamenti dal listone', () => {
     expect(r.giocatori).toHaveLength(2);
   });
 
+  it('tutti i tipi aggiornano ruolo e ruoli Mantra e segnalano i cambi di chi ha un contratto', () => {
+    const cambiati: GiocatoreListone[] = [
+      { ...listone[0]!, ruolo: 'A', ruoli: ['Pc'] },
+      { ...listone[1]!, ruolo: 'C', ruoli: ['Dc'] },
+      listone[2]!,
+    ];
+    // L'ultimo non ha contratto: si aggiorna, ma non si segnala.
+    const senzaContratto: GiocatoreNoto = {
+      ...giocatori[2]!,
+      giocatoreId: 4,
+      idFantacalcio: 99,
+      ruolo: 'D',
+      nome: 'Altro',
+    };
+    for (const tipo of ['totale', 'quotazioni', 'serie_a'] as const) {
+      const esito = calcolaAggiornamento({
+        ...base,
+        tipo,
+        listone: cambiati,
+        giocatori: [...giocatori, senzaContratto],
+      });
+      expect(esito.ok && esito.valore.giocatori.map((g) => [g.giocatoreId, g.dopo.ruolo, g.dopo.ruoli])).toEqual([
+        [1, 'A', ['Pc']],
+        [2, 'C', ['Dc']],
+        [3, 'A', ['Pc']],
+        [4, 'P', ['Por']],
+      ]);
+      expect(esito.ok && esito.avvisi.slice(1)).toEqual([
+        'Cambia il ruolo di 2 giocatori: In prestito D → C, Presente C → A.',
+        'Cambiano i ruoli Mantra di 1 giocatore: Presente M → Pc.',
+      ]);
+    }
+  });
+
   it('avvisa se troppi giocatori escono dalla Serie A e rifiuta un listone vuoto', () => {
     const esito = calcolaAggiornamento({ ...base, tipo: 'serie_a' });
     expect(esito.ok && esito.avvisi).toEqual([
       '1 giocatori con contratto risultano fuori dalla Serie A: controlla di aver caricato il listone giusto (foglio «Tutti»).',
+      'Cambiano i ruoli Mantra di 1 giocatore: Presente M → M/C.',
     ]);
     expect(errori(calcolaAggiornamento({ ...base, tipo: 'totale', listone: [] }))).toEqual([
       'Il listone non contiene giocatori.',
