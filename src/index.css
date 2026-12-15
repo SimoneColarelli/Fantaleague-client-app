@@ -1,0 +1,242 @@
+@import 'tailwindcss';
+
+/*
+ * Inter servito dall'app, così c'è anche offline. Solo gli alfabeti latini:
+ * gli altri non servono e il service worker non li scarica.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+ * Il tema scuro dell'app v1 (fondo #0b1120), con l'elevazione data solo dalla
+ * luminosità: fondo, superficie, rialzo. Nessun bordo né ombra sulle card.
+ * Il blu è l'unica tinta sui dati; pulsanti, schede e navigazione restano
+ * neutri. Tutti i testi stanno sopra 4,5:1 sulle superfici in cui compaiono.
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-fondo: #0b1120;
+  --color-superficie: #131c2f;
+  --color-rialzo: #1c263b;
+  --color-attivo: #263149;
+  --color-linea: #1e293d;
+  --color-controllo: #3a4762;
+  --color-spento: #64748b;
+
+  --color-testo: #f8fafc;
+  --color-secondario: #b3bdcc;
+  --color-tenue: #8e9ab0;
+
+  --color-dato: #60a5fa;
+  --color-positivo: #34d399;
+  --color-positivo-fondo: #0f2b25;
+  --color-negativo: #f87171;
+  --color-negativo-fondo: #2d1820;
+  --color-avviso: #fbbf24;
+  --color-avviso-fondo: #2b2210;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-fondo text-testo antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-testo);
+    outline-offset: 2px;
+  }
+
+  input::placeholder {
+    color: var(--color-tenue);
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra di scorrimento nascosta per le righe di schede che scorrono di lato. */
+@utility senza-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pannello che sale dal basso sul telefono e scorre da destra sugli schermi larghi. */
+.pannello {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+  border-radius: 20px 20px 0 0;
+  padding: 0;
+  background: var(--color-superficie);
+  color: var(--color-testo);
+  border: 0;
+  box-shadow: 0 -12px 32px rgb(0 0 0 / 0.45);
+}
+
+.pannello::backdrop {
+  background: rgb(2 6 16 / 0.7);
+}
+
+@media (min-width: 1024px) {
+  .pannello {
+    margin: 0 0 0 auto;
+    width: 440px;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pannello[open] {
+    animation: pannello-sale 180ms ease-out;
+  }
+
+  @media (min-width: 1024px) {
+    .pannello[open] {
+      animation-name: pannello-entra;
+    }
+  }
+}
+
+@keyframes pannello-sale {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes pannello-entra {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+/* Testo del regolamento. */
+.prosa {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-testo);
+}
+
+.prosa > * + * {
+  margin-top: 0.9em;
+}
+
+.prosa h2 {
+  margin-top: 2.2em;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 80px;
+}
+
+.prosa h3 {
+  margin-top: 1.8em;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  scroll-margin-top: 80px;
+}
+
+.prosa h4 {
+  margin-top: 1.5em;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.prosa > :first-child {
+  margin-top: 0;
+}
+
+.prosa ol,
+.prosa ul {
+  padding-left: 1.4em;
+}
+
+.prosa ol {
+  list-style: decimal;
+}
+
+.prosa ul {
+  list-style: disc;
+}
+
+.prosa li + li {
+  margin-top: 0.4em;
+}
+
+.prosa li > ol,
+.prosa li > ul {
+  margin-top: 0.4em;
+}
+
+.prosa strong {
+  font-weight: 600;
+}
+
+.prosa a {
+  color: var(--color-dato);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prosa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.prosa th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-secondario);
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--color-controllo);
+}
+
+.prosa td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--color-linea);
+}
+
+.prosa mark {
+  background: var(--color-avviso);
+  color: var(--color-fondo);
+  border-radius: 3px;
+  padding: 0 2px;
+}

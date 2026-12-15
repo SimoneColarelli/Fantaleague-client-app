@@ -1,0 +1,1572 @@
+{
+  "id": "6a295d35-b05b-4672-81e2-da1720521a5a",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.backup": {
+      "name": "backup",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "backup_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dati": {
+          "name": "dati",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cambi_convocati": {
+      "name": "cambi_convocati",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "cambi_convocati_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "contratto_id": {
+          "name": "contratto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fantasquadra_id": {
+          "name": "fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo_id": {
+          "name": "periodo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "azione": {
+          "name": "azione",
+          "type": "azione_convocato",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conteggiato": {
+          "name": "conteggiato",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cambi_convocati_squadra_periodo": {
+          "name": "cambi_convocati_squadra_periodo",
+          "columns": [
+            {
+              "expression": "fantasquadra_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "periodo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cambi_convocati_contratto_id_contratti_id_fk": {
+          "name": "cambi_convocati_contratto_id_contratti_id_fk",
+          "tableFrom": "cambi_convocati",
+          "tableTo": "contratti",
+          "columnsFrom": [
+            "contratto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cambi_convocati_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "cambi_convocati_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "cambi_convocati",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cambi_convocati_periodo_id_periodi_id_fk": {
+          "name": "cambi_convocati_periodo_id_periodi_id_fk",
+          "tableFrom": "cambi_convocati",
+          "tableTo": "periodi",
+          "columnsFrom": [
+            "periodo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.contratti": {
+      "name": "contratti",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "contratti_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "giocatore_id": {
+          "name": "giocatore_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fantasquadra_id": {
+          "name": "fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operazione_acquisto_id": {
+          "name": "operazione_acquisto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_acquisto": {
+          "name": "data_acquisto",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prezzo_acquisto": {
+          "name": "prezzo_acquisto",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fascia": {
+          "name": "fascia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quotazione": {
+          "name": "quotazione",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dq": {
+          "name": "dq",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "valore_svincolo": {
+          "name": "valore_svincolo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scadenza": {
+          "name": "scadenza",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prolungato": {
+          "name": "prolungato",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "prolungabile": {
+          "name": "prolungabile",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "convocato": {
+          "name": "convocato",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "chiuso_il": {
+          "name": "chiuso_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_chiusura": {
+          "name": "motivo_chiusura",
+          "type": "motivo_chiusura_contratto",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "operazione_chiusura_id": {
+          "name": "operazione_chiusura_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "contratti_un_aperto_per_giocatore": {
+          "name": "contratti_un_aperto_per_giocatore",
+          "columns": [
+            {
+              "expression": "giocatore_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"contratti\".\"chiuso_il\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contratti_fantasquadra": {
+          "name": "contratti_fantasquadra",
+          "columns": [
+            {
+              "expression": "fantasquadra_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "contratti_giocatore_id_giocatori_id_fk": {
+          "name": "contratti_giocatore_id_giocatori_id_fk",
+          "tableFrom": "contratti",
+          "tableTo": "giocatori",
+          "columnsFrom": [
+            "giocatore_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "contratti_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "contratti_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "contratti",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "contratti_operazione_acquisto_id_operazioni_id_fk": {
+          "name": "contratti_operazione_acquisto_id_operazioni_id_fk",
+          "tableFrom": "contratti",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_acquisto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "contratti_operazione_chiusura_id_operazioni_id_fk": {
+          "name": "contratti_operazione_chiusura_id_operazioni_id_fk",
+          "tableFrom": "contratti",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_chiusura_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "contratti_valori_positivi": {
+          "name": "contratti_valori_positivi",
+          "value": "\"contratti\".\"prezzo_acquisto\" >= 1 and \"contratti\".\"valore_svincolo\" >= 1 and \"contratti\".\"quotazione\" >= 1"
+        },
+        "contratti_chiusura_coerente": {
+          "name": "contratti_chiusura_coerente",
+          "value": "(\"contratti\".\"chiuso_il\" is null) = (\"contratti\".\"motivo_chiusura\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fantasquadre": {
+      "name": "fantasquadre",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "fantasquadre_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_leghe": {
+          "name": "nome_leghe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "campionati": {
+          "name": "campionati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "coppe": {
+          "name": "coppe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "supercoppe": {
+          "name": "supercoppe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "attiva": {
+          "name": "attiva",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fantasquadre_nome_unique": {
+          "name": "fantasquadre_nome_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nome"
+          ]
+        },
+        "fantasquadre_nome_leghe_unique": {
+          "name": "fantasquadre_nome_leghe_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nome_leghe"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fasce": {
+      "name": "fasce",
+      "schema": "",
+      "columns": {
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "valore_min": {
+          "name": "valore_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valore_max": {
+          "name": "valore_max",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dq_piu": {
+          "name": "dq_piu",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dq_meno": {
+          "name": "dq_meno",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "fasce_dq": {
+          "name": "fasce_dq",
+          "value": "\"fasce\".\"dq_piu\" >= 0 and \"fasce\".\"dq_meno\" <= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.giocatori": {
+      "name": "giocatori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "giocatori_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "id_fantacalcio": {
+          "name": "id_fantacalcio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ruoli": {
+          "name": "ruoli",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "ruolo": {
+          "name": "ruolo",
+          "type": "ruolo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "squadra_serie_a": {
+          "name": "squadra_serie_a",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "in_serie_a": {
+          "name": "in_serie_a",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "giocatori_id_fantacalcio_unique": {
+          "name": "giocatori_id_fantacalcio_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id_fantacalcio"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.movimenti_fm": {
+      "name": "movimenti_fm",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "movimenti_fm_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "fantasquadra_id": {
+          "name": "fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operazione_id": {
+          "name": "operazione_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "importo": {
+          "name": "importo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "causale": {
+          "name": "causale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "movimenti_fm_fantasquadra": {
+          "name": "movimenti_fm_fantasquadra",
+          "columns": [
+            {
+              "expression": "fantasquadra_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimenti_fm_operazione": {
+          "name": "movimenti_fm_operazione",
+          "columns": [
+            {
+              "expression": "operazione_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "movimenti_fm_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "movimenti_fm_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "movimenti_fm",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimenti_fm_operazione_id_operazioni_id_fk": {
+          "name": "movimenti_fm_operazione_id_operazioni_id_fk",
+          "tableFrom": "movimenti_fm",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.operazioni": {
+      "name": "operazioni",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "operazioni_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_operazione",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stagione": {
+          "name": "stagione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo_id": {
+          "name": "periodo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fantasquadra_a_id": {
+          "name": "fantasquadra_a_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fantasquadra_b_id": {
+          "name": "fantasquadra_b_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fm_importo": {
+          "name": "fm_importo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fm_pagato_da": {
+          "name": "fm_pagato_da",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clausole_dettagli": {
+          "name": "clausole_dettagli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etichetta": {
+          "name": "etichetta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creata_il": {
+          "name": "creata_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "annullata_il": {
+          "name": "annullata_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "operazioni_data": {
+          "name": "operazioni_data",
+          "columns": [
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "operazioni_stagione": {
+          "name": "operazioni_stagione",
+          "columns": [
+            {
+              "expression": "stagione",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "operazioni_periodo_id_periodi_id_fk": {
+          "name": "operazioni_periodo_id_periodi_id_fk",
+          "tableFrom": "operazioni",
+          "tableTo": "periodi",
+          "columnsFrom": [
+            "periodo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "operazioni_fantasquadra_a_id_fantasquadre_id_fk": {
+          "name": "operazioni_fantasquadra_a_id_fantasquadre_id_fk",
+          "tableFrom": "operazioni",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_a_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "operazioni_fantasquadra_b_id_fantasquadre_id_fk": {
+          "name": "operazioni_fantasquadra_b_id_fantasquadre_id_fk",
+          "tableFrom": "operazioni",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_b_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "operazioni_fm_pagato_da_fantasquadre_id_fk": {
+          "name": "operazioni_fm_pagato_da_fantasquadre_id_fk",
+          "tableFrom": "operazioni",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fm_pagato_da"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.parametri": {
+      "name": "parametri",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "max_rosa": {
+          "name": "max_rosa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 35
+        },
+        "min_rosa": {
+          "name": "min_rosa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 23
+        },
+        "max_convocati": {
+          "name": "max_convocati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 30
+        },
+        "min_convocati": {
+          "name": "min_convocati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 23
+        },
+        "min_portieri": {
+          "name": "min_portieri",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
+        },
+        "max_cambi_non_mercato": {
+          "name": "max_cambi_non_mercato",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
+        },
+        "versione": {
+          "name": "versione",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "parametri_riga_unica": {
+          "name": "parametri_riga_unica",
+          "value": "\"parametri\".\"id\" = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.periodi": {
+      "name": "periodi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "periodi_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_periodo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inizio": {
+          "name": "inizio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "fine": {
+          "name": "fine",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "periodi_un_solo_corrente": {
+          "name": "periodi_un_solo_corrente",
+          "columns": [
+            {
+              "expression": "(\"fine\" is null)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"periodi\".\"fine\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prestiti": {
+      "name": "prestiti",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "prestiti_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "contratto_id": {
+          "name": "contratto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fantasquadra_id": {
+          "name": "fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operazione_id": {
+          "name": "operazione_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_inizio": {
+          "name": "data_inizio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_fine": {
+          "name": "data_fine",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chiuso_il": {
+          "name": "chiuso_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_chiusura": {
+          "name": "motivo_chiusura",
+          "type": "motivo_chiusura_prestito",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "operazione_chiusura_id": {
+          "name": "operazione_chiusura_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "prestiti_un_aperto_per_contratto": {
+          "name": "prestiti_un_aperto_per_contratto",
+          "columns": [
+            {
+              "expression": "contratto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"prestiti\".\"chiuso_il\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prestiti_fantasquadra": {
+          "name": "prestiti_fantasquadra",
+          "columns": [
+            {
+              "expression": "fantasquadra_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prestiti_contratto_id_contratti_id_fk": {
+          "name": "prestiti_contratto_id_contratti_id_fk",
+          "tableFrom": "prestiti",
+          "tableTo": "contratti",
+          "columnsFrom": [
+            "contratto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prestiti_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "prestiti_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "prestiti",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prestiti_operazione_id_operazioni_id_fk": {
+          "name": "prestiti_operazione_id_operazioni_id_fk",
+          "tableFrom": "prestiti",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prestiti_operazione_chiusura_id_operazioni_id_fk": {
+          "name": "prestiti_operazione_chiusura_id_operazioni_id_fk",
+          "tableFrom": "prestiti",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_chiusura_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "prestiti_date": {
+          "name": "prestiti_date",
+          "value": "\"prestiti\".\"data_fine\" > \"prestiti\".\"data_inizio\""
+        },
+        "prestiti_chiusura_coerente": {
+          "name": "prestiti_chiusura_coerente",
+          "value": "(\"prestiti\".\"chiuso_il\" is null) = (\"prestiti\".\"motivo_chiusura\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.regolamento": {
+      "name": "regolamento",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "regolamento_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "markdown": {
+          "name": "markdown",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caricato_il": {
+          "name": "caricato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.righe_operazione": {
+      "name": "righe_operazione",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "righe_operazione_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "operazione_id": {
+          "name": "operazione_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "giocatore_id": {
+          "name": "giocatore_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "da_fantasquadra_id": {
+          "name": "da_fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "a_fantasquadra_id": {
+          "name": "a_fantasquadra_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contratto_prima_id": {
+          "name": "contratto_prima_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contratto_dopo_id": {
+          "name": "contratto_dopo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prestito_id": {
+          "name": "prestito_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prima": {
+          "name": "prima",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dopo": {
+          "name": "dopo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dettagli": {
+          "name": "dettagli",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "righe_operazione_operazione": {
+          "name": "righe_operazione_operazione",
+          "columns": [
+            {
+              "expression": "operazione_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "righe_operazione_giocatore": {
+          "name": "righe_operazione_giocatore",
+          "columns": [
+            {
+              "expression": "giocatore_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "righe_operazione_operazione_id_operazioni_id_fk": {
+          "name": "righe_operazione_operazione_id_operazioni_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "operazioni",
+          "columnsFrom": [
+            "operazione_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_giocatore_id_giocatori_id_fk": {
+          "name": "righe_operazione_giocatore_id_giocatori_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "giocatori",
+          "columnsFrom": [
+            "giocatore_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_da_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "righe_operazione_da_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "da_fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_a_fantasquadra_id_fantasquadre_id_fk": {
+          "name": "righe_operazione_a_fantasquadra_id_fantasquadre_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "fantasquadre",
+          "columnsFrom": [
+            "a_fantasquadra_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_contratto_prima_id_contratti_id_fk": {
+          "name": "righe_operazione_contratto_prima_id_contratti_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "contratti",
+          "columnsFrom": [
+            "contratto_prima_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_contratto_dopo_id_contratti_id_fk": {
+          "name": "righe_operazione_contratto_dopo_id_contratti_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "contratti",
+          "columnsFrom": [
+            "contratto_dopo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "righe_operazione_prestito_id_prestiti_id_fk": {
+          "name": "righe_operazione_prestito_id_prestiti_id_fk",
+          "tableFrom": "righe_operazione",
+          "tableTo": "prestiti",
+          "columnsFrom": [
+            "prestito_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.azione_convocato": {
+      "name": "azione_convocato",
+      "schema": "public",
+      "values": [
+        "entrata",
+        "uscita"
+      ]
+    },
+    "public.motivo_chiusura_contratto": {
+      "name": "motivo_chiusura_contratto",
+      "schema": "public",
+      "values": [
+        "ceduto",
+        "svincolato",
+        "scaduto"
+      ]
+    },
+    "public.motivo_chiusura_prestito": {
+      "name": "motivo_chiusura_prestito",
+      "schema": "public",
+      "values": [
+        "scadenza",
+        "anticipata",
+        "riscatto"
+      ]
+    },
+    "public.ruolo": {
+      "name": "ruolo",
+      "schema": "public",
+      "values": [
+        "P",
+        "D",
+        "C",
+        "A"
+      ]
+    },
+    "public.tipo_operazione": {
+      "name": "tipo_operazione",
+      "schema": "public",
+      "values": [
+        "asta",
+        "scambio_definitivo",
+        "scambio_prestiti",
+        "svincolo",
+        "prolungamento",
+        "fine_prestito",
+        "movimento_fm",
+        "scadenze_contratti",
+        "aggiornamento_totale",
+        "aggiornamento_quotazioni",
+        "aggiornamento_serie_a"
+      ]
+    },
+    "public.tipo_periodo": {
+      "name": "tipo_periodo",
+      "schema": "public",
+      "values": [
+        "mercato",
+        "non_mercato"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

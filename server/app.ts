@@ -1,0 +1,66 @@
+import { sql } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { intestazioniCachePubblica, NESSUNA_CACHE } from './cache';
+import type { Db } from './db';
+import { leggiDati, leggiRegolamento, leggiStorico, leggiVersione } from './letture';
+
+const DATABASE_NON_CONFIGURATO = { errore: 'Database non configurato.' };
+
+export interface Dipendenze {
+  /** `null` se DATABASE_URL non è impostata. */
+  db: Db | null;
+}
+
+/** Router di tutte le API sotto /api (docs/progettazione-v2.md §7). */
+export function creaApp({ db }: Dipendenze) {
+  const app = new Hono().basePath('/api');
+
+  // Solo le risposte pubbliche riuscite vanno in cache: tutto il resto no.
+  app.use('*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Netlify-CDN-Cache-Control')) c.res.headers.set('Cache-Control', NESSUNA_CACHE);
+  });
+
+  app.get('/salute', async (c) => {
+    if (!db) return c.json({ ok: false, database: 'non configurato' }, 503);
+    try {
+      await db.execute(sql`select 1`);
+      return c.json({ ok: true, database: 'raggiungibile' });
+    } catch (errore) {
+      console.error('Database non raggiungibile', errore);
+      return c.json({ ok: false, database: 'non raggiungibile' }, 503);
+    }
+  });
+
+  app.get('/versione', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    return c.json({ versione: await leggiVersione(db) }, 200, intestazioniCachePubblica('dati'));
+  });
+
+  app.get('/dati', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    return c.json(await leggiDati(db), 200, intestazioniCachePubblica('dati'));
+  });
+
+  app.get('/regolamento', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    return c.json(await leggiRegolamento(db), 200, intestazioniCachePubblica('regolamento'));
+  });
+
+  app.get('/giocatori/:id/storico', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    const id = Number(c.req.param('id'));
+    if (!Number.isSafeInteger(id) || id <= 0) return c.json({ errore: 'Giocatore non valido.' }, 400);
+    const storico = await leggiStorico(db, id);
+    if (!storico) return c.json({ errore: 'Giocatore non trovato.' }, 404);
+    return c.json(storico, 200, intestazioniCachePubblica('dati'));
+  });
+
+  app.notFound((c) => c.json({ errore: 'Risorsa non trovata.' }, 404));
+  app.onError((errore, c) => {
+    console.error(errore);
+    return c.json({ errore: 'Errore interno del server.' }, 500);
+  });
+
+  return app;
+}

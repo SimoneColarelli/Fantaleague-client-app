@@ -1,0 +1,142 @@
+// Forma delle risposte delle API pubbliche, condivisa tra server e client.
+// Specifica: docs/progettazione-v2.md §7. Le API restituiscono dati grezzi:
+// i valori che dipendono dalla data di oggi li calcola il client (§3.5).
+
+import type { DataIso, Fascia, Parametri, Ruolo } from '../domain/tipi';
+
+/**
+ * Formato dei dati salvati nell'app. Va aumentato quando la forma delle
+ * risposte cambia in modo incompatibile: la copia locale vecchia si scarta.
+ */
+export const FORMATO_DATI = '1';
+
+export interface VersioneApi {
+  versione: number;
+}
+
+export interface GiocatoreApi {
+  id: number;
+  idFantacalcio: number;
+  nome: string;
+  /** Ruoli Mantra, per esempio ["E", "W"]. */
+  ruoli: string[];
+  ruolo: Ruolo;
+  squadraSerieA: string;
+  inSerieA: boolean;
+}
+
+export interface PrestitoApi {
+  id: number;
+  /** Squadra che ha il giocatore in prestito. */
+  fantasquadraId: number;
+  dataInizio: DataIso;
+  dataFine: DataIso;
+}
+
+export interface ContrattoApi {
+  id: number;
+  giocatore: GiocatoreApi;
+  /** Squadra proprietaria. */
+  fantasquadraId: number;
+  dataAcquisto: DataIso;
+  prezzoAcquisto: number;
+  fascia: number;
+  quotazione: number;
+  dq: number;
+  valoreSvincolo: number;
+  scadenza: DataIso;
+  prolungato: boolean;
+  prolungabile: boolean;
+  /** Riferito alla lista della squadra in cui il giocatore è in rosa. */
+  convocato: boolean;
+  prestito: PrestitoApi | null;
+}
+
+export interface FantasquadraApi {
+  id: number;
+  nome: string;
+  /** Somma dei movimenti FM. */
+  fm: number;
+  campionati: number;
+  coppe: number;
+  supercoppe: number;
+  attiva: boolean;
+}
+
+export type TipoPeriodo = 'mercato' | 'non_mercato';
+
+export interface PeriodoApi {
+  id: number;
+  tipo: TipoPeriodo;
+  /** Istante ISO di apertura del periodo. */
+  inizio: string;
+}
+
+export interface CambiConvocatiApi {
+  fantasquadraId: number;
+  /** Cambi che contano per il limite nel periodo corrente. */
+  conteggiati: number;
+}
+
+export interface DatiApi {
+  versione: number;
+  /** Periodo corrente; `null` solo in un database appena creato. */
+  periodo: PeriodoApi | null;
+  parametri: Parametri;
+  fasce: Fascia[];
+  fantasquadre: FantasquadraApi[];
+  /** Contratti aperti, con l'anagrafica e l'eventuale prestito aperto. */
+  contratti: ContrattoApi[];
+  cambiConvocati: CambiConvocatiApi[];
+}
+
+export interface RegolamentoApi {
+  /** Markdown dell'ultima versione caricata; vuoto se non ce n'è nessuna. */
+  markdown: string;
+  caricatoIl: string | null;
+}
+
+export type TipoOperazione =
+  | 'asta'
+  | 'scambio_definitivo'
+  | 'scambio_prestiti'
+  | 'svincolo'
+  | 'prolungamento'
+  | 'fine_prestito'
+  | 'movimento_fm'
+  | 'scadenze_contratti'
+  | 'aggiornamento_totale'
+  | 'aggiornamento_quotazioni'
+  | 'aggiornamento_serie_a';
+
+/** Valori di un contratto prima o dopo un'operazione (`righe_operazione`). */
+export interface StatoContratto {
+  fantasquadraId: number;
+  prezzoAcquisto: number;
+  valoreSvincolo: number;
+  quotazione: number;
+  dq: number;
+  fascia: number;
+  scadenza: DataIso;
+  convocato: boolean;
+}
+
+export interface VoceStoricoApi {
+  operazioneId: number;
+  tipo: TipoOperazione;
+  data: DataIso;
+  stagione: string;
+  fantasquadraAId: number | null;
+  fantasquadraBId: number | null;
+  daFantasquadraId: number | null;
+  aFantasquadraId: number | null;
+  prima: StatoContratto | null;
+  dopo: StatoContratto | null;
+  dettagli: Record<string, unknown> | null;
+  clausoleDettagli: string | null;
+}
+
+export interface StoricoGiocatoreApi {
+  giocatoreId: number;
+  voci: VoceStoricoApi[];
+}
