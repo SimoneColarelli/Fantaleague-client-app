@@ -351,7 +351,7 @@ Regole comuni:
 - Si può fare una sola volta per contratto e sposta la scadenza di 1 anno.
 - **Costo:** arrotonda(prezzo × 35%) se la data d'acquisto è tra luglio e dicembre, altrimenti arrotonda(prezzo × 30%). Esempi: 35% di 56 = 19,6 → 20; 30% di 13 = 3,9 → 4.
 - È bloccato se gli FM della squadra non bastano. Gli FM spesi non entrano nel valore di svincolo.
-- Si può fare finché il contratto è "prolungabile". Il pulsante definitivo **Chiudi prolungamenti** (con doppia conferma) rende non prolungabili tutti i contratti che lo erano ancora.
+- Si può fare finché il contratto è "prolungabile". **Chiudere il mercato** (§5.11) chiude i prolungamenti: tutti i contratti aperti che lo erano ancora diventano non prolungabili, per sempre. Riaprire il mercato non li riapre, e nemmeno l'annullamento di un'operazione registrata prima della chiusura. I contratti acquistati dopo nascono prolungabili e si possono prolungare fino alla chiusura successiva.
 
 ### 5.7 Scambio di prestiti
 
@@ -402,6 +402,7 @@ Basta un solo errore e l'import non parte; l'anteprima elenca tutti gli errori.
 ### 5.11 Stato del mercato
 
 - L'admin apre o chiude il mercato: si chiude il periodo corrente e se ne apre uno nuovo.
+- Chiudere il mercato chiude per sempre anche i prolungamenti (§5.6). Se c'è ancora almeno un contratto prolungabile serve la doppia conferma, con la parola CONFERMO; altrimenti basta la conferma semplice.
 - Le operazioni si possono registrare anche a mercato chiuso, con un avviso.
 
 ### 5.12 Movimenti FM manuali
@@ -420,6 +421,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 - L'operazione non si cancella: riceve `annullata_il` e sparisce dalle Operazioni pubbliche e dallo storico dei giocatori.
 - Le fini automatiche dei prestiti (motivo "scadenza") non contano come ultima operazione: si annulla quella prima.
 - Uno scambio di prestiti non si può più annullare quando uno dei suoi prestiti è già finito.
+- Se il mercato è stato chiuso dopo l'operazione, i contratti che l'annullamento riapre restano non prolungabili (§5.6).
 - Si possono annullare scambi definitivi, scambi di prestiti, svincoli, prolungamenti, fini anticipate dei prestiti e movimenti FM.
 
 ### 5.15 Medie e scostamenti (scheda fantasquadra)
@@ -469,10 +471,10 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 | `/api/admin/operazioni/{scambio-definitivo, scambio-prestiti, svincolo, movimento-fm}` | registrazione delle operazioni (POST) |
 | `/api/admin/operazioni` | ultime 30 operazioni non annullate, dalla più recente, e quella annullabile con gli eventuali motivi di blocco (GET) |
 | `/api/admin/prestiti/:id/termina` | fine anticipata di un prestito |
-| `/api/admin/contratti/:id/prolunga`, `/api/admin/prolungamenti/chiudi` | prolungamenti |
+| `/api/admin/contratti/:id/prolunga` | prolungamento |
 | `/api/admin/import/{asta, aggiornamento-totale, aggiornamento-quotazioni, aggiornamento-serie-a}` | import |
 | `/api/admin/scadenze` | scadenze naturali |
-| `/api/admin/mercato` | apri o chiudi il mercato (POST): chiude il periodo corrente e ne apre uno nuovo |
+| `/api/admin/mercato` | apri o chiudi il mercato (POST): chiude il periodo corrente e ne apre uno nuovo; la chiusura chiude anche i prolungamenti |
 | `/api/admin/parametri`, `/api/admin/fasce` | PUT, con doppia conferma |
 | `/api/admin/fantasquadre/:id` | nomi e palmarès (PUT) |
 | `/api/admin/regolamento` | upload del .md (POST) |
@@ -502,11 +504,11 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 
 Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono, barra laterale sugli schermi larghi) con quattro voci: Home, Rose, Operazioni, Impostazioni. I suoi file hanno il prefisso `admin-` e il service worker non li scarica in anticipo: l'area admin funziona solo online.
 
-- **Home:** stato del mercato (apri/chiudi, con conferma), avvisi sulle rose, scorciatoie, "Aggiorna il sito".
+- **Home:** stato del mercato (apri/chiudi, con conferma; la chiusura chiude anche i prolungamenti, con doppia conferma se ce ne sono ancora), avvisi sulle rose, scorciatoie, "Aggiorna il sito".
 - **Operazioni:** procedura guidata per ogni tipo, con l'anteprima dei calcoli e i messaggi di blocco; elenco con "Annulla ultima operazione".
 - **Rose:** per ogni squadra, interruttori per convocato (con il contatore dei cambi) e Serie A, salvati in blocco con un solo "Salva". Toccando un giocatore compaiono "Prolunga il contratto", "Svincola" o "Termina il prestito", che aprono il modulo dell'operazione già compilato.
 - **Import:** asta, aggiornamenti, scadenze, sempre con il flusso carica → anteprima → conferma.
-- **Impostazioni:** parametri e fasce (con doppia conferma), chiusura dei prolungamenti, fantasquadre e palmarès, regolamento, backup e ripristino, export per Leghe.
+- **Impostazioni:** parametri e fasce (con doppia conferma), fantasquadre e palmarès, regolamento, backup e ripristino, export per Leghe.
 
 ## 9. Sicurezza
 

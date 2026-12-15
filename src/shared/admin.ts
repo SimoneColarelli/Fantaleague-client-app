@@ -154,6 +154,12 @@ export interface AnteprimaOperazioneApi {
   avvisi: string[];
 }
 
+/** Esito di apertura o chiusura del mercato. */
+export interface EsitoMercatoApi extends EsitoScritturaApi {
+  /** Contratti che con la chiusura non si possono più prolungare; 0 aprendo il mercato. */
+  prolungamentiChiusi: number;
+}
+
 export interface EsitoOperazioneApi extends EsitoScritturaApi {
   operazioneId: number;
 }

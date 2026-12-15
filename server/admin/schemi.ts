@@ -36,7 +36,8 @@ export const schemaModificheRose = z.object({
     .max(1000),
 });
 
-export const schemaMercato = z.object({ versione, aperto: z.boolean() });
+/** `conferma` serve per chiudere il mercato quando ci sono contratti ancora prolungabili. */
+export const schemaMercato = z.object({ versione, aperto: z.boolean(), conferma: z.string().optional() });
 
 export const schemaMovimentoFm = z.object({
   versione,
@@ -92,8 +93,6 @@ export const schemaSvincolo = z.object({
 export const schemaSoloData = z.object({ versione, data });
 
 export const schemaAnnullamento = z.object({ versione, operazioneId: id });
-
-export const schemaChiudiProlungamenti = z.object({ versione, conferma: z.string() });
 
 export const schemaParametri = z.object({
   versione,

@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { chiavi as chiaviPubbliche } from '../dati/query';
 import { dataNelFuso, stagioneDi } from '../domain/date';
-import type { EsitoScritturaApi } from '../shared/admin';
+import { PAROLA_CONFERMA, type EsitoMercatoApi } from '../shared/admin';
 import type { VistaLega } from '../shared/lega';
 import { TitoloPagina } from '../ui/comuni';
 import { IconaAttenzione } from '../ui/Icone';
 import { inviaJson, useScrittura } from './api';
 import { ConDatiAdmin, giorno } from './comuni';
-import { MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
+import { ConfermaParola, MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
 
 export function Home() {
   return (
@@ -31,14 +31,22 @@ export function Home() {
 
 function Mercato({ lega, inizio }: { lega: VistaLega; inizio: string | undefined }) {
   const [conferma, setConferma] = useState(false);
-  const cambia = useScrittura((aperto: boolean) =>
-    inviaJson<EsitoScritturaApi>('POST', '/api/admin/mercato', {
+  const cambia = useScrittura((richiesta: { aperto: boolean; conferma?: string }) =>
+    inviaJson<EsitoMercatoApi>('POST', '/api/admin/mercato', {
       versione: lega.versione,
-      aperto,
+      ...richiesta,
     }),
   );
   const aperto = lega.mercatoAperto;
   const { maxCambiNonMercato } = lega.parametri;
+  // Chiudere il mercato chiude per sempre anche i prolungamenti (§5.6).
+  const prolungabili = lega.giocatori.filter((g) => g.contratto.prolungabile && !g.contratto.prolungato).length;
+  const nuovoPeriodo = aperto
+    ? `Chiudendo il mercato si apre un nuovo periodo: i cambi dei convocati ripartono da zero e ognuna può farne ${maxCambiNonMercato}.`
+    : 'Aprendo il mercato si apre un nuovo periodo: i cambi dei convocati non contano più fino alla chiusura.';
+  const chiudi = (parola?: string) =>
+    cambia.mutate({ aperto: false, conferma: parola }, { onSettled: () => setConferma(false) });
+  const prolungamentiChiusi = cambia.data?.prolungamentiChiusi ?? 0;
 
   return (
     <Sezione
@@ -49,6 +57,8 @@ function Mercato({ lega, inizio }: { lega: VistaLega; inizio: string | undefined
           {aperto
             ? 'I cambi dei convocati sono liberi e gli avvisi sulle rose sono sospesi.'
             : `Ogni squadra può fare ${maxCambiNonMercato} ${maxCambiNonMercato === 1 ? 'cambio' : 'cambi'} dei convocati fino alla prossima apertura.`}
+          {prolungabili > 0 &&
+            ` ${prolungabili === 1 ? 'Un contratto si può' : `${prolungabili} contratti si possono`} ancora prolungare fino alla ${aperto ? '' : 'prossima '}chiusura del mercato.`}
         </>
       }
       azioni={
@@ -67,21 +77,36 @@ function Mercato({ lega, inizio }: { lega: VistaLega; inizio: string | undefined
     >
       {(conferma || cambia.error || cambia.data) && (
         <div className="space-y-3">
-          {conferma && (
+          {conferma && aperto && prolungabili > 0 && (
+            <ConfermaParola
+              parola={PAROLA_CONFERMA}
+              descrizione={
+                <>
+                  <p>{nuovoPeriodo}</p>
+                  <p className="mt-2">
+                    Si chiudono anche i prolungamenti:{' '}
+                    {prolungabili === 1
+                      ? 'il contratto ancora prolungabile'
+                      : `i ${prolungabili} contratti ancora prolungabili`}{' '}
+                    non si potranno più prolungare, nemmeno riaprendo il mercato. È definitivo.
+                  </p>
+                </>
+              }
+              testoPulsante="Chiudi il mercato"
+              inCorso={cambia.isPending}
+              onConferma={chiudi}
+              onAnnulla={() => setConferma(false)}
+            />
+          )}
+          {conferma && !(aperto && prolungabili > 0) && (
             <div className="space-y-3 rounded-xl bg-rialzo p-4">
-              <p className="text-sm">
-                {aperto
-                  ? `Chiudendo il mercato si apre un nuovo periodo: i cambi dei convocati ripartono da zero e ognuna può farne ${maxCambiNonMercato}.`
-                  : 'Aprendo il mercato si apre un nuovo periodo: i cambi dei convocati non contano più fino alla chiusura.'}
-              </p>
+              <p className="text-sm">{nuovoPeriodo}</p>
               <div className="flex flex-wrap gap-2">
                 <Pulsante
                   tono="primario"
                   inCorso={cambia.isPending}
                   onClick={() =>
-                    cambia.mutate(!aperto, {
-                      onSettled: () => setConferma(false),
-                    })
+                    aperto ? chiudi() : cambia.mutate({ aperto: true }, { onSettled: () => setConferma(false) })
                   }
                 >
                   {aperto ? 'Chiudi il mercato' : 'Apri il mercato'}
@@ -93,7 +118,16 @@ function Mercato({ lega, inizio }: { lega: VistaLega; inizio: string | undefined
             </div>
           )}
           <MessaggioErrore errore={cambia.error} />
-          {!conferma && <MessaggioEsito esito={cambia.data} testo={aperto ? 'Mercato aperto.' : 'Mercato chiuso.'} />}
+          {!conferma && (
+            <MessaggioEsito
+              esito={cambia.data}
+              testo={
+                aperto
+                  ? 'Mercato aperto.'
+                  : `Mercato chiuso.${prolungamentiChiusi > 0 ? ` Prolungamenti chiusi: ${prolungamentiChiusi === 1 ? '1 contratto' : `${prolungamentiChiusi} contratti`}.` : ''}`
+              }
+            />
+          )}
         </div>
       )}
     </Sezione>

@@ -7,18 +7,7 @@ import { configAdmin, cookieSessione, LimiteTentativi, sessioneValida } from './
 import { creaApp } from './app';
 import type { Db } from './db';
 import { VERSIONE_CAMBIATA } from './scritture';
-import {
-  ADESSO,
-  chiama,
-  CONFIG,
-  creaAppProva,
-  dati,
-  esito,
-  PASSWORD,
-  scrivi,
-  sessione,
-  type App,
-} from './test/admin';
+import { ADESSO, chiama, CONFIG, creaAppProva, dati, esito, PASSWORD, scrivi, sessione, type App } from './test/admin';
 import { dbConDatiReali } from './test/dbDiProva';
 
 const dbMigrato = () => dbConDatiReali();
@@ -166,7 +155,7 @@ describe('admin: scritture', () => {
 
   it('aprire il mercato chiude il periodo, aumenta la versione e svuota la cache', async () => {
     const corpo: EsitoScritturaApi = await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: true }));
-    expect(corpo).toEqual({ versione: 2, cacheSvuotata: true, avvisi: [] });
+    expect(corpo).toEqual({ versione: 2, cacheSvuotata: true, avvisi: [], prolungamentiChiusi: 0 });
     expect(svuotaCache).toHaveBeenCalledWith(['dati', 'regolamento']);
 
     const periodi = await db.select().from(s.periodi).orderBy(s.periodi.id);
@@ -176,7 +165,7 @@ describe('admin: scritture', () => {
 
     const ancora = await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: true }), 422);
     expect(ancora.errore).toBe('Il mercato è già aperto.');
-    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false }));
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }));
     expect((await dati(app)).periodo?.tipo).toBe('non_mercato');
   });
 
@@ -215,7 +204,7 @@ describe('admin: scritture', () => {
       cookie: sessione(),
     });
     expect(await riuscito.json()).toEqual({ cacheSvuotata: true });
-    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false }));
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }));
   });
 
   it('rifiuta corpi non validi con l’elenco dei problemi', async () => {
@@ -263,7 +252,7 @@ describe('admin: scritture', () => {
     expect(fine).toMatchObject({ tipo: 'fine_prestito', data: '2026-12-01' });
     const [dopo] = await db.select().from(s.contratti).where(eq(s.contratti.id, contratto!.id));
     expect(dopo!.convocato).toBe(false);
-    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false }));
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }));
   });
 });
 

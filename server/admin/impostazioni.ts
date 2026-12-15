@@ -1,14 +1,12 @@
 // Impostazioni della lega (§8 "Impostazioni"): parametri e fasce con doppia
-// conferma, chiusura dei prolungamenti, nomi e palmarès delle fantasquadre,
-// regolamento.
+// conferma, nomi e palmarès delle fantasquadre, regolamento.
 
-import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import * as s from '../../db/schema';
 import { validaFasce } from '../../src/domain/fasce';
 import { validaParametri } from '../../src/domain/parametri';
 import type { Fascia, Parametri } from '../../src/domain/tipi';
 import { PAROLA_CONFERMA, type RichiestaFantasquadra } from '../../src/shared/admin';
-import type { Db } from '../db';
 import { ErroreScrittura, type ContestoScrittura } from '../scritture';
 
 export function verificaParolaConferma(conferma: string, attesa = PAROLA_CONFERMA): void {
@@ -37,30 +35,6 @@ export async function salvaFasce(ctx: ContestoScrittura, fasce: Fascia[], confer
 }
 
 /** Contratti aperti che si possono ancora prolungare (§5.6). */
-export async function contrattiProlungabili(db: Db): Promise<number> {
-  const [riga] = await db
-    .select({ n: sql<number>`count(*)`.mapWith(Number) })
-    .from(s.contratti)
-    .where(and(isNull(s.contratti.chiusoIl), eq(s.contratti.prolungabile, true), eq(s.contratti.prolungato, false)));
-  return riga?.n ?? 0;
-}
-
-/**
- * "Chiudi prolungamenti" (§5.6), definitivo e con doppia conferma: nessun
- * contratto aperto si può più prolungare. I contratti acquistati dopo
- * nascono di nuovo prolungabili. Restituisce quanti contratti cambiano.
- */
-export async function chiudiProlungamenti(ctx: ContestoScrittura, conferma: string): Promise<number> {
-  verificaParolaConferma(conferma);
-  const daChiudere = await contrattiProlungabili(ctx.tx);
-  if (daChiudere === 0) throw new ErroreScrittura(422, 'Non ci sono contratti da chiudere: i prolungamenti sono già chiusi.');
-  await ctx.tx
-    .update(s.contratti)
-    .set({ prolungabile: false })
-    .where(and(isNull(s.contratti.chiusoIl), eq(s.contratti.prolungabile, true)));
-  return daChiudere;
-}
-
 export async function salvaFantasquadra(
   ctx: ContestoScrittura,
   id: number,

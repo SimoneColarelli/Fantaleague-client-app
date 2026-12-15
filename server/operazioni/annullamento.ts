@@ -4,7 +4,7 @@
 // cancella i movimenti FM. Non tocca i cambi manuali fatti nel frattempo
 // (convocato, Serie A). L'operazione resta nel database, segnata come annullata.
 
-import { and, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import * as s from '../../db/schema';
 import { formattaData } from '../../src/domain/date';
 import type { DataIso } from '../../src/domain/tipi';
@@ -129,6 +129,20 @@ export async function verificaAnnullamento(db: Db, op: OperazioneDaAnnullare, og
   return errori;
 }
 
+/** Vero se il mercato è stato chiuso dopo l'operazione, cioè se dopo è iniziato un periodo di non mercato. */
+async function mercatoChiusoDopoOperazione(db: Db, operazioneId: number): Promise<boolean> {
+  const [op] = await db
+    .select({ periodoId: s.operazioni.periodoId })
+    .from(s.operazioni)
+    .where(eq(s.operazioni.id, operazioneId));
+  const [chiusura] = await db
+    .select({ id: s.periodi.id })
+    .from(s.periodi)
+    .where(and(eq(s.periodi.tipo, 'non_mercato'), gt(s.periodi.id, op?.periodoId ?? 0)))
+    .limit(1);
+  return chiusura !== undefined;
+}
+
 const CAMPI_STATO = [
   'fantasquadraId',
   'prezzoAcquisto',
@@ -176,10 +190,17 @@ export async function annullaOperazione(ctx: ContestoScrittura, operazioneId: nu
     await tx.delete(s.contratti).where(inArray(s.contratti.id, creati));
   }
 
-  // 2. Contratti chiusi dall'operazione: si riaprono.
+  // 2. Contratti chiusi dall'operazione: si riaprono. Se nel frattempo il
+  //    mercato è stato chiuso, i prolungamenti restano chiusi anche per loro.
+  const mercatoChiusoDopo = await mercatoChiusoDopoOperazione(tx, op.id);
   await tx
     .update(s.contratti)
-    .set({ chiusoIl: null, motivoChiusura: null, operazioneChiusuraId: null })
+    .set({
+      chiusoIl: null,
+      motivoChiusura: null,
+      operazioneChiusuraId: null,
+      ...(mercatoChiusoDopo ? { prolungabile: false } : {}),
+    })
     .where(eq(s.contratti.operazioneChiusuraId, op.id));
 
   // 3. Prestiti nati con l'operazione: si eliminano.
@@ -243,4 +264,3 @@ export async function annullaOperazione(ctx: ContestoScrittura, operazioneId: nu
   await chiudiPrestitiScaduti(ctx);
   return op;
 }
-

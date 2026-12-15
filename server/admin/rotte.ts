@@ -12,6 +12,7 @@ import {
   PAROLA_RIPRISTINO,
   type AnteprimaOperazioneApi,
   type DatiAdminApi,
+  type EsitoMercatoApi,
   type EsitoOperazioneApi,
   type OperazioniAdminApi,
   type SessioneApi,
@@ -38,7 +39,6 @@ import { eseguiScrittura, ErroreScrittura, oggiDa, svuotaConRiprova, type Dipend
 import { creaBackup, elencaBackupSalvati, leggiBackupSalvato, nomeFileBackup, ripristinaBackup } from './backup';
 import {
   caricaRegolamento,
-  chiudiProlungamenti,
   salvaFantasquadra,
   salvaFasce,
   salvaParametri,
@@ -48,7 +48,6 @@ import { anteprimaMovimentoFm, cambiaStatoMercato, registraMovimentoFm } from '.
 import { salvaModificheRose } from './rose';
 import {
   schemaAnnullamento,
-  schemaChiudiProlungamenti,
   schemaFantasquadra,
   schemaFasce,
   schemaLogin,
@@ -205,9 +204,11 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
   });
 
   app.post('/mercato', async (c) => {
-    const { versione, aperto } = await leggiCorpo(c, schemaMercato);
-    const { esito } = await eseguiScrittura(scrittura(), versione, (ctx) => cambiaStatoMercato(ctx, aperto));
-    return c.json(esito);
+    const { versione, aperto, conferma } = await leggiCorpo(c, schemaMercato);
+    const { valore, esito } = await eseguiScrittura(scrittura(), versione, (ctx) =>
+      cambiaStatoMercato(ctx, aperto, conferma),
+    );
+    return c.json<EsitoMercatoApi>({ ...esito, prolungamentiChiusi: valore });
   });
 
   app.post('/operazioni/movimento-fm', async (c) => {
@@ -276,7 +277,14 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
 
   app.post('/operazioni/svincolo', async (c) => {
     const richiesta = await leggiCorpo(c, schemaSvincolo);
-    return operazione(c, richiesta.versione, richiesta, preparaSvincolo, registraSvincolo, 'Lo svincolo non si può registrare.');
+    return operazione(
+      c,
+      richiesta.versione,
+      richiesta,
+      preparaSvincolo,
+      registraSvincolo,
+      'Lo svincolo non si può registrare.',
+    );
   });
 
   app.post('/contratti/:id/prolunga', async (c) => {
@@ -322,12 +330,6 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
     const { versione, operazioneId } = await leggiCorpo(c, schemaAnnullamento);
     const { esito } = await eseguiScrittura(scrittura(), versione, (ctx) => annullaOperazione(ctx, operazioneId));
     return c.json<EsitoOperazioneApi>({ ...esito, operazioneId });
-  });
-
-  app.post('/prolungamenti/chiudi', async (c) => {
-    const { versione, conferma } = await leggiCorpo(c, schemaChiudiProlungamenti);
-    const { valore, esito } = await eseguiScrittura(scrittura(), versione, (ctx) => chiudiProlungamenti(ctx, conferma));
-    return c.json({ ...esito, contratti: valore });
   });
 
   // ——— Impostazioni ———

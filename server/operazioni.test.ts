@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   AnteprimaOperazioneApi,
   DatiAdminApi,
+  EsitoMercatoApi,
   EsitoOperazioneApi,
   OperazioniAdminApi,
 } from '../src/shared/admin';
@@ -50,6 +51,13 @@ async function pubbliche(app: App, query = ''): Promise<{ risposta: Response; co
 
 async function operazioniAdmin(app: App): Promise<OperazioniAdminApi> {
   return esito(await chiama(app, 'GET', '/api/admin/operazioni', { cookie: sessione() }));
+}
+
+/** Apre il mercato se è chiuso, così il test può chiuderlo. */
+async function apriMercato(app: App): Promise<void> {
+  if ((await dati(app)).periodo?.tipo !== 'mercato') {
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: true }));
+  }
 }
 
 async function annullaUltima(app: App): Promise<number> {
@@ -144,7 +152,9 @@ describe('operazioni: scambio definitivo', () => {
       { fantasquadraId: ZARRO, importo: 10, causale: 'Conguaglio dello scambio' },
     ]);
 
-    const dettaglio: OperazioneApi = await esito(await chiama(app, 'GET', `/api/operazioni/${registrato.operazioneId}`));
+    const dettaglio: OperazioneApi = await esito(
+      await chiama(app, 'GET', `/api/operazioni/${registrato.operazioneId}`),
+    );
     expect(dettaglio).toEqual(ultima);
   });
 
@@ -266,7 +276,9 @@ describe('operazioni: prestiti, svincoli e prolungamenti', () => {
       tipo: 'fine_prestito',
       fantasquadraAId: DELOREAN,
       fantasquadraBId: ZARRO,
-      righe: [{ nome: 'Woltemade', daFantasquadraId: ZARRO, aFantasquadraId: DELOREAN, dettagli: { motivo: 'anticipata' } }],
+      righe: [
+        { nome: 'Woltemade', daFantasquadraId: ZARRO, aFantasquadraId: DELOREAN, dettagli: { motivo: 'anticipata' } },
+      ],
     });
 
     const ancora = await esito(
@@ -314,21 +326,47 @@ describe('operazioni: prestiti, svincoli e prolungamenti', () => {
     expect(povera.errori).toEqual(['FM insufficienti per Bayern Muten: ha 0 FM e il prolungamento costa 67.']);
   });
 
-  it('"Chiudi prolungamenti" vuole la parola di conferma e vale per tutti i contratti aperti', async () => {
+  it('chiudere il mercato chiude per sempre i prolungamenti, con la parola di conferma', async () => {
+    await apriMercato(app);
     const d = await dati(app);
     const daChiudere = d.contratti.filter((c) => c.prolungabile && !c.prolungato).length;
-    await esito(await scrivi(app, 'POST', '/api/admin/prolungamenti/chiudi', { conferma: 'si' }), 422);
+    expect(daChiudere).toBeGreaterThan(0);
 
-    const chiusi = await esito(await scrivi(app, 'POST', '/api/admin/prolungamenti/chiudi', { conferma: 'CONFERMO' }));
-    expect(chiusi.contratti).toBe(daChiudere);
+    const senza = await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false }), 422);
+    expect(senza.errore).toBe("Per confermare scrivi CONFERMO nell'apposito campo.");
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'si' }), 422);
+    expect((await dati(app)).periodo?.tipo).toBe('mercato');
+
+    const chiuso: EsitoMercatoApi = await esito(
+      await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }),
+    );
+    expect(chiuso.prolungamentiChiusi).toBe(daChiudere);
     expect((await dati(app)).contratti.every((c) => !c.prolungabile)).toBe(true);
-
     const rifiutato = await esito(
       await scrivi(app, 'POST', `/api/admin/contratti/${contratto(d, 'Martinez L.').id}/prolunga`, { data: OGGI }),
       422,
     );
     expect(rifiutato.errori).toEqual(['I prolungamenti per il contratto di Martinez L. sono chiusi.']);
-    await esito(await scrivi(app, 'POST', '/api/admin/prolungamenti/chiudi', { conferma: 'CONFERMO' }), 422);
+
+    // Riaprire il mercato non riapre i prolungamenti; i contratti acquistati dopo nascono prolungabili.
+    await apriMercato(app);
+    expect((await dati(app)).contratti.every((c) => !c.prolungabile)).toBe(true);
+    await registra(app, '/api/admin/operazioni/scambio-definitivo', scambioDiProva(await dati(app)));
+    const dopoScambio = await dati(app);
+    expect(dopoScambio.contratti.filter((c) => c.prolungabile).map((c) => c.giocatore.nome)).toEqual(
+      expect.arrayContaining(['Thuram', 'Paz N.', 'Vicario']),
+    );
+
+    // Alla chiusura successiva si chiudono i loro; senza contratti prolungabili la conferma non serve.
+    const ancora: EsitoMercatoApi = await esito(
+      await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }),
+    );
+    expect(ancora.prolungamentiChiusi).toBe(3);
+    await apriMercato(app);
+    const senzaConferma: EsitoMercatoApi = await esito(
+      await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false }),
+    );
+    expect(senzaConferma.prolungamentiChiusi).toBe(0);
   });
 });
 
@@ -362,7 +400,9 @@ describe('operazioni: annullamento', () => {
       data: OGGI,
       clausoleDettagli: null,
     }));
-    await passo(`/api/admin/contratti/${contratto(await dati(app), 'Martinez L.').id}/prolunga`, () => ({ data: OGGI }));
+    await passo(`/api/admin/contratti/${contratto(await dati(app), 'Martinez L.').id}/prolunga`, () => ({
+      data: OGGI,
+    }));
     await passo('/api/admin/operazioni/svincolo', (d) => ({
       fantasquadraId: ZARRO,
       contrattoIds: [contratto(d, 'Vicario').id, contratto(d, 'Raimondo').id],
@@ -471,6 +511,22 @@ describe('operazioni: annullamento', () => {
     expect(operazioni[0]).toMatchObject({ tipo: 'fine_prestito', righe: [{ dettagli: { motivo: 'scadenza' } }] });
     expect(ancora?.operazioneId).toBe(prestito.operazioneId);
   });
+
+  it("un contratto riaperto annullando un'operazione non torna prolungabile se il mercato è stato chiuso dopo", async () => {
+    await apriMercato(app);
+    const prima = await dati(app);
+    const scelto = prima.contratti.find((c) => c.prolungabile && !c.prolungato && c.prestito === null)!;
+    const { operazioneId } = await registra(app, '/api/admin/operazioni/svincolo', {
+      fantasquadraId: scelto.fantasquadraId,
+      contrattoIds: [scelto.id],
+      data: OGGI,
+      clausoleDettagli: null,
+    });
+    await esito(await scrivi(app, 'POST', '/api/admin/mercato', { aperto: false, conferma: 'CONFERMO' }));
+
+    expect(await annullaUltima(app)).toBe(operazioneId);
+    expect(contratto(await dati(app), scelto.giocatore.nome)).toMatchObject({ id: scelto.id, prolungabile: false });
+  });
 });
 
 describe('operazioni pubbliche', () => {
@@ -496,7 +552,10 @@ describe('operazioni pubbliche', () => {
 
   it("un'operazione con molte righe riporta nell'elenco solo i giocatori; il dettaglio le ha tutte", async () => {
     const d = await dati(app);
-    const ids = d.contratti.filter((c) => c.fantasquadraId === ZARRO).slice(0, 21).map((c) => c.id);
+    const ids = d.contratti
+      .filter((c) => c.fantasquadraId === ZARRO)
+      .slice(0, 21)
+      .map((c) => c.id);
     const { operazioneId } = await registra(app, '/api/admin/operazioni/svincolo', {
       fantasquadraId: ZARRO,
       contrattoIds: ids,
