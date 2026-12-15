@@ -20,6 +20,30 @@ export function creaDb(url: string): Db {
   return drizzleHttp({ client: neon(url), schema });
 }
 
+/** Esegue `opera` in una transazione e ne restituisce il risultato. */
+export type Transazione = <T>(opera: (tx: Db) => Promise<T>) => Promise<T>;
+
+/** Transazione su un database che le supporta (PGlite nei test). */
+export function transazioneSu(db: Db): Transazione {
+  return (opera) => db.transaction((tx) => opera(tx as unknown as Db));
+}
+
+/**
+ * Transazioni delle scritture admin nelle function: il driver HTTP non le
+ * supporta, quindi ogni scrittura apre una connessione WebSocket e la chiude
+ * alla fine. Le scritture sono rare: il costo è trascurabile.
+ */
+export function transazioneNeon(url: string): Transazione {
+  return async (opera) => {
+    const { db, chiudi } = creaDbTransazionale(url);
+    try {
+      return await transazioneSu(db)(opera);
+    } finally {
+      await chiudi();
+    }
+  };
+}
+
 /** Database via WebSocket, con le transazioni: per gli script e per le scritture. */
 export function creaDbTransazionale(url: string): { db: Db; chiudi: () => Promise<void> } {
   const pool = new Pool({ connectionString: url });

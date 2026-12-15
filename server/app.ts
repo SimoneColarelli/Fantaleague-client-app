@@ -1,18 +1,22 @@
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { creaRotteAdmin, type DipendenzeAdmin } from './admin/rotte';
 import { intestazioniCachePubblica, NESSUNA_CACHE } from './cache';
 import type { Db } from './db';
 import { leggiDati, leggiRegolamento, leggiStorico, leggiVersione } from './letture';
+import { ErroreScrittura } from './scritture';
 
 const DATABASE_NON_CONFIGURATO = { errore: 'Database non configurato.' };
 
 export interface Dipendenze {
   /** `null` se DATABASE_URL non è impostata. */
   db: Db | null;
+  /** Accesso e scritture dell'admin; senza, le API admin rispondono 503. */
+  admin?: Omit<DipendenzeAdmin, 'db'>;
 }
 
 /** Router di tutte le API sotto /api (docs/progettazione-v2.md §7). */
-export function creaApp({ db }: Dipendenze) {
+export function creaApp({ db, admin }: Dipendenze) {
   const app = new Hono().basePath('/api');
 
   // Solo le risposte pubbliche riuscite vanno in cache: tutto il resto no.
@@ -56,8 +60,13 @@ export function creaApp({ db }: Dipendenze) {
     return c.json(storico, 200, intestazioniCachePubblica('dati'));
   });
 
+  app.route('/admin', creaRotteAdmin({ db, config: null, ...admin }));
+
   app.notFound((c) => c.json({ errore: 'Risorsa non trovata.' }, 404));
   app.onError((errore, c) => {
+    if (errore instanceof ErroreScrittura) {
+      return c.json({ errore: errore.message, errori: errore.errori }, errore.stato);
+    }
     console.error(errore);
     return c.json({ errore: 'Errore interno del server.' }, 500);
   });

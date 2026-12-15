@@ -48,4 +48,8 @@ export const opzioniPersistenza: Omit<PersistQueryClientOptions, 'queryClient'> 
   maxAge: TRENTA_GIORNI,
   // Se cambia la forma dei dati, la copia locale vecchia si scarta.
   buster: FORMATO_DATI,
+  // I dati dell'area admin non si salvano: si leggono sempre dal database.
+  dehydrateOptions: {
+    shouldDehydrateQuery: (query) => query.state.status === 'success' && query.queryKey[0] !== 'admin',
+  },
 };

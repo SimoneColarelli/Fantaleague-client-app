@@ -1,0 +1,210 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { chiavi as chiaviPubbliche } from '../dati/query';
+import { dataNelFuso, stagioneDi } from '../domain/date';
+import type { EsitoScritturaApi } from '../shared/admin';
+import type { VistaLega } from '../shared/lega';
+import { TitoloPagina } from '../ui/comuni';
+import { IconaAttenzione } from '../ui/Icone';
+import { inviaJson, useScrittura } from './api';
+import { ConDatiAdmin, giorno } from './comuni';
+import { MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
+
+export function Home() {
+  return (
+    <div className="space-y-4">
+      <TitoloPagina titolo="Area admin" sottotitolo={`Stagione ${stagioneDi(dataNelFuso(new Date()))}`} />
+      <ConDatiAdmin>
+        {(lega, dati) => (
+          <>
+            <Mercato lega={lega} inizio={dati.periodo?.inizio} />
+            <AvvisiRose lega={lega} />
+            <Scorciatoie />
+            <SitoPubblico />
+          </>
+        )}
+      </ConDatiAdmin>
+    </div>
+  );
+}
+
+function Mercato({ lega, inizio }: { lega: VistaLega; inizio: string | undefined }) {
+  const [conferma, setConferma] = useState(false);
+  const cambia = useScrittura((aperto: boolean) =>
+    inviaJson<EsitoScritturaApi>('POST', '/api/admin/mercato', {
+      versione: lega.versione,
+      aperto,
+    }),
+  );
+  const aperto = lega.mercatoAperto;
+  const { maxCambiNonMercato } = lega.parametri;
+
+  return (
+    <Sezione
+      titolo={aperto ? 'Mercato aperto' : 'Mercato chiuso'}
+      descrizione={
+        <>
+          {inizio && <>Dal {giorno(inizio)}. </>}
+          {aperto
+            ? 'I cambi dei convocati sono liberi e gli avvisi sulle rose sono sospesi.'
+            : `Ogni squadra può fare ${maxCambiNonMercato} ${maxCambiNonMercato === 1 ? 'cambio' : 'cambi'} dei convocati fino alla prossima apertura.`}
+        </>
+      }
+      azioni={
+        !conferma && (
+          <Pulsante
+            tono={aperto ? 'neutro' : 'primario'}
+            onClick={() => {
+              cambia.reset();
+              setConferma(true);
+            }}
+          >
+            {aperto ? 'Chiudi il mercato' : 'Apri il mercato'}
+          </Pulsante>
+        )
+      }
+    >
+      {(conferma || cambia.error || cambia.data) && (
+        <div className="space-y-3">
+          {conferma && (
+            <div className="space-y-3 rounded-xl bg-rialzo p-4">
+              <p className="text-sm">
+                {aperto
+                  ? `Chiudendo il mercato si apre un nuovo periodo: i cambi dei convocati ripartono da zero e ognuna può farne ${maxCambiNonMercato}.`
+                  : 'Aprendo il mercato si apre un nuovo periodo: i cambi dei convocati non contano più fino alla chiusura.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Pulsante
+                  tono="primario"
+                  inCorso={cambia.isPending}
+                  onClick={() =>
+                    cambia.mutate(!aperto, {
+                      onSettled: () => setConferma(false),
+                    })
+                  }
+                >
+                  {aperto ? 'Chiudi il mercato' : 'Apri il mercato'}
+                </Pulsante>
+                <Pulsante tono="piatto" disabled={cambia.isPending} onClick={() => setConferma(false)}>
+                  Annulla
+                </Pulsante>
+              </div>
+            </div>
+          )}
+          <MessaggioErrore errore={cambia.error} />
+          {!conferma && <MessaggioEsito esito={cambia.data} testo={aperto ? 'Mercato aperto.' : 'Mercato chiuso.'} />}
+        </div>
+      )}
+    </Sezione>
+  );
+}
+
+function AvvisiRose({ lega }: { lega: VistaLega }) {
+  const conAvvisi = lega.squadre.filter((s) => s.avvisi.length > 0);
+  return (
+    <Sezione
+      titolo="Rose"
+      descrizione={
+        lega.mercatoAperto
+          ? 'A mercato aperto le rose possono essere fuori regola: gli avvisi riprendono alla chiusura.'
+          : conAvvisi.length === 0
+            ? 'Tutte le rose sono in regola.'
+            : `${conAvvisi.length} ${conAvvisi.length === 1 ? 'squadra ha' : 'squadre hanno'} la rosa fuori regola.`
+      }
+    >
+      {!lega.mercatoAperto && conAvvisi.length > 0 && (
+        <ul className="-mx-2 space-y-1">
+          {conAvvisi.map((s) => (
+            <li key={s.squadra.id}>
+              <Link
+                to={`/admin/rose?squadra=${s.squadra.id}`}
+                className="block rounded-xl px-2 py-2.5 transition-colors hover:bg-rialzo active:bg-attivo"
+              >
+                <span className="block text-sm font-medium">{s.squadra.nome}</span>
+                <ul className="mt-1 space-y-1">
+                  {s.avvisi.map((a) => (
+                    <li key={a} className="flex gap-2 text-sm text-secondario">
+                      <IconaAttenzione className="mt-0.5 size-4 flex-none text-avviso" />
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sezione>
+  );
+}
+
+const SCORCIATOIE = [
+  {
+    a: '/admin/rose',
+    titolo: 'Convocati e Serie A',
+    testo: 'Cambia i convocati e chi è in Serie A, poi salva.',
+  },
+  {
+    a: '/admin/operazioni',
+    titolo: 'Movimento FM',
+    testo: 'Premi, multe e correzioni degli FM.',
+  },
+  {
+    a: '/admin/impostazioni#backup',
+    titolo: 'Backup',
+    testo: 'Scarica una copia di tutti i dati o ripristinala.',
+  },
+  {
+    a: '/admin/impostazioni#regolamento',
+    titolo: 'Regolamento',
+    testo: 'Carica la nuova versione del file .md.',
+  },
+] as const;
+
+function Scorciatoie() {
+  return (
+    <nav aria-label="Scorciatoie" className="grid gap-2 sm:grid-cols-2">
+      {SCORCIATOIE.map((s) => (
+        <Link
+          key={s.a}
+          to={s.a}
+          className="block rounded-2xl bg-superficie px-4 py-3.5 transition-colors hover:bg-rialzo active:bg-attivo"
+        >
+          <span className="block text-sm font-medium">{s.titolo}</span>
+          <span className="mt-0.5 block text-sm text-secondario">{s.testo}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function SitoPubblico() {
+  const client = useQueryClient();
+  const svuota = useMutation({
+    mutationFn: () => inviaJson<{ cacheSvuotata: boolean }>('POST', '/api/admin/cache'),
+    onSuccess: () => client.invalidateQueries({ queryKey: chiaviPubbliche.dati }),
+  });
+  return (
+    <Sezione
+      titolo="Sito pubblico"
+      descrizione="Ogni modifica aggiorna il sito da sola. Se una modifica non compare, forza l'aggiornamento."
+      azioni={
+        <Pulsante tono="neutro" inCorso={svuota.isPending} onClick={() => svuota.mutate()}>
+          Aggiorna il sito
+        </Pulsante>
+      }
+    >
+      {(svuota.error || svuota.isSuccess) && (
+        <div>
+          <MessaggioErrore errore={svuota.error} />
+          {svuota.isSuccess && (
+            <p role="status" className="rounded-xl bg-positivo-fondo px-4 py-3 text-sm font-medium text-positivo">
+              Il sito pubblico mostrerà i dati aggiornati alla prossima apertura.
+            </p>
+          )}
+        </div>
+      )}
+    </Sezione>
+  );
+}

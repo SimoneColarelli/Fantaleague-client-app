@@ -85,6 +85,32 @@ export const IconaGiu = (p: PropsIcona) => (
   </Icona>
 );
 
+export const IconaCasa = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z" />
+  </Icona>
+);
+
+export const IconaImpostazioni = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Icona>
+);
+
+export const IconaEsci = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
+  </Icona>
+);
+
+export const IconaIndietro = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Icona>
+);
+
 /** Il marchio della lega: una M dentro lo scudo delle fantasquadre. */
 export const Marchio = (p: PropsIcona) => (
   <svg viewBox="0 0 32 32" aria-hidden="true" {...p}>

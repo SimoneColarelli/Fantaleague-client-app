@@ -95,8 +95,10 @@ src/dati/            cache dei dati nel client: query, copia locale, controllo d
 src/public/          client pubblico
 src/admin/           client admin (bundle separato)
 src/ui/              layout e componenti condivisi
-server/              app Hono con le rotte /api, accesso al DB, autenticazione, import;
-                     migrazione/v1.ts porta i dati della v1 nel database
+server/              app Hono con le rotte /api, accesso al DB, import; scritture.ts è il
+                     percorso comune di ogni scrittura (§3.5); admin/ ha sessione, schemi
+                     di validazione e rotte dell'area admin; migrazione/v1.ts porta i dati
+                     della v1 nel database
 netlify/functions/   api.mts (router /api/*)
 db/                  schema.ts, migrazioni e test dello schema
 scripts/             db-migrate.ts; migrazione-v1.ts (npm run db:migra-v1)
@@ -131,9 +133,9 @@ Il controllo della versione si ripete quando si torna sull'app o torna la connes
 - `Netlify-Vary: query=stagione` su `/api/operazioni`, così gli altri parametri non moltiplicano le copie in cache.
 
 **Invalidazione:**
-- Ogni scrittura incrementa `parametri.versione` nella stessa transazione. Dopo il commit, l'API chiama `purgeCache({ tags: ['dati'] })` di `@netlify/cache`, una volta per richiesta.
-- Netlify accetta al massimo 2 svuotamenti ogni 5 secondi per tag. Sopra il limite risponde 429 e l'API riprova dopo qualche secondo. Per questo l'admin salva i cambi dei convocati in blocco, con un solo "Salva".
-- Se lo svuotamento fallisce, l'admin vede un avviso e può riprovare con "Svuota cache" (`POST /api/admin/cache`).
+- Ogni scrittura passa da `server/scritture.ts`: una transazione che blocca la riga dei parametri, controlla la versione vista dall'admin, chiude i prestiti scaduti (§5.7), applica la modifica e incrementa `parametri.versione`. Dopo il commit l'API chiama `purgeCache({ tags: ['dati', 'regolamento'] })` di `@netlify/cache`, una volta per richiesta, su tutti i deploy del sito.
+- Netlify accetta al massimo 2 svuotamenti ogni 5 secondi per tag. Se risponde con un errore (per esempio 429) l'API riprova due volte, a 2 secondi di distanza. Per questo l'admin salva i cambi dei convocati in blocco, con un solo "Salva".
+- Se lo svuotamento fallisce, la modifica resta salvata e l'admin vede un avviso con "Aggiorna il sito" (`POST /api/admin/cache`); lo stesso pulsante c'è nella home dell'admin.
 - Un deploy svuota la cache in automatico.
 - Le API admin non passano dalla cache (`Cache-Control: no-store`): l'admin vede sempre lo stato del database.
 
@@ -452,24 +454,24 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 | `/api/giocatori/:id/storico` | operazioni di un giocatore |
 | `/api/regolamento` | markdown corrente (tag di cache `regolamento`) |
 
-**Admin** (cookie di sessione e controllo dell'Origin). Ogni operazione ha un'anteprima (`?anteprima=1`) e una conferma. Le risposte admin non vanno mai in cache; ogni scrittura svuota la cache pubblica (§3.5).
+**Admin** (cookie di sessione e controllo dell'Origin). Ogni operazione ha un'anteprima (`?anteprima=1`) e una conferma. Le risposte admin non vanno mai in cache; ogni scrittura svuota la cache pubblica (§3.5). Ogni scrittura riuscita risponde con la nuova versione, `cacheSvuotata` e gli avvisi; gli errori con un messaggio e l'elenco di tutte le regole violate.
 
 | Endpoint | Funzione |
 |---|---|
 | `/api/admin/sessione` | stato (GET), login (POST), logout (DELETE) |
-| `/api/admin/dati` | gli stessi dati di `/api/dati`, letti sempre dal database |
+| `/api/admin/dati` | gli stessi dati di `/api/dati`, letti sempre dal database, più i nomi delle squadre nei file di Leghe |
 | `/api/admin/cache` | svuota a mano la cache della CDN (POST), se lo svuotamento automatico è fallito |
-| `/api/admin/convocato`, `/api/admin/serie-a` | cambi di stato del singolo giocatore |
-| `/api/admin/operazioni/{scambio-definitivo, scambio-prestiti, svincolo, movimento-fm}` | registrazione delle operazioni |
+| `/api/admin/rose` | convocati e Serie A di più giocatori in un solo salvataggio (POST): prima la Serie A, poi le uscite, poi le entrate; se una regola non torna non si salva niente |
+| `/api/admin/operazioni/{scambio-definitivo, scambio-prestiti, svincolo, movimento-fm}` | registrazione delle operazioni (in M2 solo `movimento-fm`) |
 | `/api/admin/prestiti/:id/termina` | fine anticipata di un prestito |
 | `/api/admin/contratti/:id/prolunga`, `/api/admin/prolungamenti/chiudi` | prolungamenti |
 | `/api/admin/import/{asta, aggiornamento-totale, aggiornamento-quotazioni, aggiornamento-serie-a}` | import |
 | `/api/admin/scadenze` | scadenze naturali |
-| `/api/admin/mercato` | apri o chiudi il mercato |
-| `/api/admin/parametri`, `/api/admin/fasce` | con doppia conferma |
-| `/api/admin/fantasquadre/:id` | nomi e palmarès |
-| `/api/admin/regolamento` | upload del .md |
-| `/api/admin/backup`, `/api/admin/ripristino` | download; ripristino con doppia conferma |
+| `/api/admin/mercato` | apri o chiudi il mercato (POST): chiude il periodo corrente e ne apre uno nuovo |
+| `/api/admin/parametri`, `/api/admin/fasce` | PUT, con doppia conferma |
+| `/api/admin/fantasquadre/:id` | nomi e palmarès (PUT) |
+| `/api/admin/regolamento` | upload del .md (POST) |
+| `/api/admin/backup`, `/api/admin/backup/salvati[/:id]`, `/api/admin/ripristino` | download di tutti i dati in JSON; copie automatiche; ripristino con doppia conferma |
 | `/api/admin/export-leghe` | export per Leghe |
 | `/api/admin/operazioni/ultima/annulla` | annullamento |
 
@@ -493,7 +495,9 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 
 ### Client admin (mobile first)
 
-- **Home:** stato del mercato (apri/chiudi), avvisi, scorciatoie.
+Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono, barra laterale sugli schermi larghi) con quattro voci: Home, Rose, Operazioni, Impostazioni. I suoi file hanno il prefisso `admin-` e il service worker non li scarica in anticipo: l'area admin funziona solo online.
+
+- **Home:** stato del mercato (apri/chiudi, con conferma), avvisi sulle rose, scorciatoie, "Aggiorna il sito".
 - **Operazioni:** procedura guidata per ogni tipo, con l'anteprima dei calcoli e i messaggi di blocco; elenco con "Annulla ultima operazione".
 - **Rose:** per ogni squadra, interruttori per convocato (con il contatore dei cambi) e Serie A, salvati in blocco con un solo "Salva"; fine prestito, prolungamento del contratto.
 - **Import:** asta, aggiornamenti, scadenze, sempre con il flusso carica → anteprima → conferma.
@@ -501,9 +505,9 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 
 ## 9. Sicurezza
 
-- **Accesso admin:** password unica in una variabile d'ambiente (almeno 16 caratteri). Sessione in un cookie firmato HMAC (HttpOnly, Secure, SameSite=Strict) di 8 ore, come nell'app attuale. Rate limit sul login.
+- **Accesso admin:** password unica in una variabile d'ambiente (`ADMIN_PASSWORD`, almeno 16 caratteri) e segreto di firma (`ADMIN_SESSION_SECRET`, almeno 32); se mancano, l'area admin risponde 503. Sessione in un cookie `__Host-` firmato HMAC (HttpOnly, Secure, SameSite=Strict) di 8 ore, come nell'app attuale; cambiando la password le sessioni aperte scadono. Rate limit sul login: dopo 10 password sbagliate in 15 minuti lo stesso indirizzo è bloccato (per istanza della function).
 - **Modifiche:** solo con una sessione valida e l'Origin corretto; tutti gli input sono validati con Zod.
-- **Doppia conferma lato server** per parametri, fasce e ripristino: bisogna digitare una parola di conferma.
+- **Doppia conferma lato server** per parametri, fasce e ripristino: bisogna digitare una parola di conferma (`CONFERMO`, `RIPRISTINA` per il ripristino).
 - **Backup automatico** prima di ogni ripristino e di ogni import massivo.
 - **Credenziali separate** per deploy preview e produzione.
 - **Cache pubblica:** nelle risposte in cache della CDN vanno solo dati pubblici; quelle admin hanno sempre `Cache-Control: no-store`. Non si usa la protezione con password di Netlify, che disattiverebbe la cache su tutto il sito.
@@ -530,7 +534,8 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 - Unit test del modulo di dominio con i casi di questo documento: valore di svincolo, scambio del 17/09, scadenze, prolungamenti, rosa, cambi.
 - Test sui file reali in `dati fanta/`: lettura del listone e dei csv di Leghe, e ricostruzione dell'asta del 07/09/2026, che deve dare gli FM attuali di tutte le squadre.
 - Test dello schema del database su un Postgres in memoria (PGlite): migrazioni e vincoli.
-- Test d'integrazione delle API su un database locale.
+- Test d'integrazione delle API su un database locale (PGlite con i dati reali migrati): accesso, scritture, convocati, mercato, FM, impostazioni, backup e ripristino (`server/admin.test.ts`).
+- Prova manuale dell'area admin con `npm run dev:prova`: stesse API su un Postgres in memoria con i dati reali e una password di prova, senza toccare Neon.
 - Prova completa su deploy preview prima del passaggio in produzione, compresa la cache. L'intestazione `Cache-Status` deve dare:
   - un hit della CDN quando non cambia niente;
   - un miss subito dopo una modifica;
@@ -542,11 +547,12 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 |---|---|---|
 | M0 | Setup del progetto, database, modulo di dominio con test | fatto il 14/12/2026, comprese le tabelle sul ramo `dev` di Neon |
 | M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatta il 15/12/2026. Cache della CDN provata sul deploy preview della PR #2: dalla seconda richiesta `/api/versione`, `/api/dati` e `/api/regolamento` arrivano dalla cache durevole senza invocare la function |
-| M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | inizio gennaio |
+| M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | fatta il 15/12/2026, provata in locale con `npm run dev:prova`. Per provarla sul deploy preview servono le credenziali admin di quel contesto (§13) |
 | M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | inizio gennaio |
 | M4 | Aggiornamenti dal file 1: versione minima in produzione | prima dell'aggiornamento di inizio sessione invernale |
 | M5 | Import dell'asta, export per Leghe, scadenze | prima dell'asta invernale (febbraio) |
 
 ## 13. Punti aperti
 
-1. **[DA DEFINIRE] Nomi delle squadre su Leghe** (`nome_leghe`): l'utente li indica più avanti. Fino ad allora, nel file post asta, "curatta" e "Delorian FC" vanno associati a mano.
+1. **[DA FARE] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` vanno impostate su Netlify per il solo contesto deploy-preview, diverse da quelle di produzione (§9). Le sceglie l'utente.
+2. **[DA DEFINIRE] Nomi delle squadre su Leghe** (`nome_leghe`): l'utente li indica più avanti. Fino ad allora, nel file post asta, "curatta" e "Delorian FC" vanno associati a mano.

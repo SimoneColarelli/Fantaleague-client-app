@@ -5,6 +5,7 @@ export * from './tipi';
 export * from './numeri';
 export * from './date';
 export * from './fasce';
+export * from './parametri';
 export * from './valore';
 export * from './rosa';
 export * from './lega';

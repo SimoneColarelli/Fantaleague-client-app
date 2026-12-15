@@ -17,11 +17,18 @@ export interface ContrattoCaricato extends ContrattoOperazione {
 
 /** Fantasquadre con il saldo FM (somma dei movimenti). */
 export async function caricaSquadre(db: Db, ids?: readonly number[]): Promise<Squadra[]> {
-  const fm = sql<number>`coalesce((select sum(${s.movimentiFm.importo}) from ${s.movimentiFm} where ${s.movimentiFm.fantasquadraId} = ${s.fantasquadre.id}), 0)`.mapWith(Number);
+  // Con il join drizzle qualifica le colonne: in una sottoquery correlata su
+  // una sola tabella scriverebbe `"id"` e il confronto userebbe l'id sbagliato.
   const righe = await db
-    .select({ id: s.fantasquadre.id, nome: s.fantasquadre.nome, fm })
+    .select({
+      id: s.fantasquadre.id,
+      nome: s.fantasquadre.nome,
+      fm: sql<number>`coalesce(sum(${s.movimentiFm.importo}), 0)`.mapWith(Number),
+    })
     .from(s.fantasquadre)
+    .leftJoin(s.movimentiFm, eq(s.movimentiFm.fantasquadraId, s.fantasquadre.id))
     .where(ids ? inArray(s.fantasquadre.id, [...ids]) : undefined)
+    .groupBy(s.fantasquadre.id)
     .orderBy(asc(s.fantasquadre.id));
   return righe;
 }

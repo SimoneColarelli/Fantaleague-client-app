@@ -7,7 +7,7 @@ import * as schema from '../../db/schema';
 import { leggiFoglio, leggiTesto } from '../../src/domain/test/datiReali';
 import { leggiListone } from '../../src/domain/listone';
 import type { Db } from '../db';
-import { leggiDatiV1, type InputMigrazioneV1 } from '../migrazione/v1';
+import { leggiDatiV1, migraDatiV1, type InputMigrazioneV1 } from '../migrazione/v1';
 
 const cartellaMigrazioni = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
@@ -20,6 +20,14 @@ export async function dbDiProva(): Promise<Db> {
 
 export function leggiFileProgetto(percorso: string): string {
   return readFileSync(fileURLToPath(new URL(`../../${percorso}`, import.meta.url)), 'utf8');
+}
+
+/** Postgres in memoria con i dati reali della lega, migrati dalla v1. */
+export async function dbConDatiReali(oggi?: string): Promise<Db> {
+  const db = await dbDiProva();
+  const input = await inputMigrazioneReale(oggi);
+  await db.transaction((tx) => migraDatiV1(tx, input));
+  return db;
 }
 
 /** Input della migrazione con i file reali: data.json v1, listone, file post asta, regolamento. */

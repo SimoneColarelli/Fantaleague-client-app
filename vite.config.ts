@@ -6,21 +6,52 @@ import { VitePWA } from 'vite-plugin-pwa';
 /**
  * In sviluppo le richieste /api/* le serve la stessa app Hono della function
  * di Netlify, caricata da Vite: niente secondo processo, e le modifiche al
- * server valgono alla richiesta successiva. Usa DATABASE_URL del file .env.
+ * server valgono alla richiesta successiva. Usa DATABASE_URL, ADMIN_PASSWORD
+ * e ADMIN_SESSION_SECRET del file .env. In locale non c'è la CDN: nessuna
+ * cache da svuotare.
+ *
+ * Con `npm run dev:prova` (modalità "prova") le API usano invece un Postgres
+ * in memoria con i dati reali della lega e la password admin di prova qui
+ * sotto: si può provare tutto senza toccare il database. Ogni riavvio riparte
+ * dai dati iniziali.
  */
+export const PASSWORD_ADMIN_PROVA = 'prova-admin-locale';
 function apiLocale(): Plugin {
   return {
     name: 'api-locale',
     apply: 'serve',
     configureServer(server) {
       const env = loadEnv(server.config.mode, process.cwd(), '');
+      const prova = server.config.mode === 'prova';
+      let limite: unknown;
+      let dbProva: Promise<unknown> | undefined;
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/')) return next();
         try {
           const { creaApp } = await server.ssrLoadModule('/server/app.ts');
-          const { creaDb } = await server.ssrLoadModule('/server/db.ts');
+          const { creaDb, transazioneNeon } = await server.ssrLoadModule('/server/db.ts');
+          const { configAdmin, LimiteTentativi } = await server.ssrLoadModule('/server/admin/sessione.ts');
           const { getRequestListener } = await import('@hono/node-server');
-          const app = creaApp({ db: env.DATABASE_URL ? creaDb(env.DATABASE_URL) : null });
+          limite ??= new LimiteTentativi();
+          let app;
+          if (prova) {
+            const { dbConDatiReali } = await server.ssrLoadModule('/server/test/dbDiProva.ts');
+            dbProva ??= dbConDatiReali();
+            app = creaApp({
+              db: await dbProva,
+              admin: { config: configAdmin(PASSWORD_ADMIN_PROVA, 'segreto-di-prova-'.repeat(3)), limite },
+            });
+          } else {
+            const url = env.DATABASE_URL;
+            app = creaApp({
+              db: url ? creaDb(url) : null,
+              admin: {
+                config: configAdmin(env.ADMIN_PASSWORD, env.ADMIN_SESSION_SECRET),
+                transazione: url ? transazioneNeon(url) : undefined,
+                limite,
+              },
+            });
+          }
           await getRequestListener(app.fetch, { overrideGlobalObjects: false })(req, res);
         } catch (errore) {
           next(errore);
@@ -30,7 +61,21 @@ function apiLocale(): Plugin {
   };
 }
 
+const inAdmin = (id: string) => id.replaceAll('\\', '/').includes('/src/admin/');
+/** Un pezzo del bundle dell'area admin: caricato da una sua pagina, o fatto solo di suoi moduli. */
+const pezzoAdmin = (chunk: { facadeModuleId: string | null; moduleIds: readonly string[] }) =>
+  chunk.facadeModuleId ? inAdmin(chunk.facadeModuleId) : chunk.moduleIds.length > 0 && chunk.moduleIds.every(inAdmin);
+
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // I file dell'area admin hanno il prefisso "admin-": il service worker
+        // non li scarica in anticipo per chi visita solo il sito pubblico.
+        chunkFileNames: (chunk) => (pezzoAdmin(chunk) ? 'assets/admin-[name]-[hash].js' : 'assets/[name]-[hash].js'),
+      },
+    },
+  },
   plugins: [
     apiLocale(),
     react(),
@@ -57,6 +102,8 @@ export default defineConfig({
         // conserva l'app (IndexedDB) e li riscarica solo quando cambia la
         // versione: docs/progettazione-v2.md §3.5.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        // L'area admin funziona solo online e la apre solo il presidente.
+        globIgnores: ['**/assets/admin-*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },
