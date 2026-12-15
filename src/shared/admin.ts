@@ -3,7 +3,7 @@
 // con gli schemi di server/admin/schemi.ts, che corrispondono a questi tipi.
 // Niente zod qui: il client non deve scaricarlo.
 
-import type { DatiApi } from './api';
+import type { DatiApi, OperazioneApi } from './api';
 
 /** Parola da digitare per confermare parametri e fasce (doppia conferma, §9). */
 export const PAROLA_CONFERMA = 'CONFERMO';
@@ -29,6 +29,77 @@ export interface RichiestaMovimentoFm {
   importo: number;
   etichetta: string;
   data: string;
+}
+
+/** FM che una squadra paga all'altra (conguaglio dello scambio, pagamento dei prestiti). */
+export interface PagamentoRichiesta {
+  importo: number;
+  pagatoDa: number;
+}
+
+export interface GiocatoreDaScambiareRichiesta {
+  contrattoId: number;
+  /** Quotazione usata per ripartire il totale; se manca, quella del contratto. */
+  quotazione?: number;
+  /** In Serie A dopo lo scambio; se manca, vero. */
+  inSerieA?: boolean;
+}
+
+export interface RichiestaScambioDefinitivo {
+  versione: number;
+  squadraAId: number;
+  squadraBId: number;
+  /** Giocatori che A cede a B. */
+  cedutiDaA: GiocatoreDaScambiareRichiesta[];
+  /** Giocatori che B cede ad A. */
+  cedutiDaB: GiocatoreDaScambiareRichiesta[];
+  conguaglio: PagamentoRichiesta | null;
+  data: string;
+  clausoleDettagli: string | null;
+}
+
+export interface GiocatoreDaPrestareRichiesta {
+  contrattoId: number;
+  dataFine: string;
+}
+
+export interface RichiestaScambioPrestiti {
+  versione: number;
+  squadraAId: number;
+  squadraBId: number;
+  /** Giocatori che A presta a B. */
+  prestatiDaA: GiocatoreDaPrestareRichiesta[];
+  /** Giocatori che B presta ad A. */
+  prestatiDaB: GiocatoreDaPrestareRichiesta[];
+  pagamento: PagamentoRichiesta | null;
+  data: string;
+  clausoleDettagli: string | null;
+}
+
+export interface RichiestaSvincolo {
+  versione: number;
+  fantasquadraId: number;
+  contrattoIds: number[];
+  data: string;
+  clausoleDettagli: string | null;
+}
+
+export interface RichiestaProlungamento {
+  versione: number;
+  contrattoId: number;
+  data: string;
+}
+
+export interface RichiestaFinePrestito {
+  versione: number;
+  prestitoId: number;
+  data: string;
+}
+
+export interface RichiestaAnnullamento {
+  versione: number;
+  /** L'operazione che l'admin ha visto come ultima: se nel frattempo è cambiata, si rifiuta. */
+  operazioneId: number;
 }
 
 export interface RichiestaFantasquadra {
@@ -66,6 +137,32 @@ export interface AnteprimaMovimentoFmApi {
   fmPrima: number;
   fmDopo: number;
   avvisi: string[];
+}
+
+/** Saldo FM di una squadra coinvolta, prima e dopo l'operazione. */
+export interface SaldoFmApi {
+  fantasquadraId: number;
+  prima: number;
+  dopo: number;
+}
+
+/** Anteprima di un'operazione: come comparirà nello storico, senza essere ancora registrata. */
+export interface AnteprimaOperazioneApi {
+  /** Con `id` 0: non è ancora salvata. */
+  operazione: OperazioneApi;
+  fm: SaldoFmApi[];
+  avvisi: string[];
+}
+
+export interface EsitoOperazioneApi extends EsitoScritturaApi {
+  operazioneId: number;
+}
+
+/** Ultime operazioni registrate, dalla più recente, e quella che si può annullare. */
+export interface OperazioniAdminApi {
+  operazioni: OperazioneApi[];
+  /** `null` se non c'è niente da annullare; `errori` spiega perché, se l'annullamento è bloccato. */
+  annullabile: { operazioneId: number; errori: string[] } | null;
 }
 
 export interface BackupSalvatoApi {

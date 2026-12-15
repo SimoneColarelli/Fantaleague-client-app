@@ -2,17 +2,43 @@
 // sessione valida, tranne la gestione della sessione stessa; le modifiche
 // richiedono anche l'Origin del sito. Nessuna risposta va in cache.
 
+import { desc, isNull } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { z } from 'zod';
 import * as s from '../../db/schema';
-import { PAROLA_RIPRISTINO, type DatiAdminApi, type SessioneApi } from '../../src/shared/admin';
+import { riuscito, type Esito } from '../../src/domain/tipi';
+import {
+  PAROLA_RIPRISTINO,
+  type AnteprimaOperazioneApi,
+  type DatiAdminApi,
+  type EsitoOperazioneApi,
+  type OperazioniAdminApi,
+  type SessioneApi,
+} from '../../src/shared/admin';
 import { transazioneSu, type Db } from '../db';
-import { leggiDati } from '../letture';
+import { costruisciOperazioni, leggiDati } from '../letture';
+import { annullaOperazione, ultimaOperazione, verificaAnnullamento } from '../operazioni/annullamento';
+import {
+  anteprimaOperazione,
+  contestoAnteprima,
+  type ContestoOperazione,
+  type PianoOperazione,
+} from '../operazioni/comuni';
+import {
+  preparaFinePrestito,
+  preparaProlungamento,
+  registraFinePrestito,
+  registraProlungamento,
+} from '../operazioni/prolungamento';
+import { preparaScambioDefinitivo, registraScambioDefinitivo } from '../operazioni/scambioDefinitivo';
+import { preparaScambioPrestiti, registraScambioPrestiti } from '../operazioni/scambioPrestiti';
+import { preparaSvincolo, registraSvincolo } from '../operazioni/svincolo';
 import { eseguiScrittura, ErroreScrittura, oggiDa, svuotaConRiprova, type DipendenzeScrittura } from '../scritture';
 import { creaBackup, elencaBackupSalvati, leggiBackupSalvato, nomeFileBackup, ripristinaBackup } from './backup';
 import {
   caricaRegolamento,
+  chiudiProlungamenti,
   salvaFantasquadra,
   salvaFasce,
   salvaParametri,
@@ -21,6 +47,8 @@ import {
 import { anteprimaMovimentoFm, cambiaStatoMercato, registraMovimentoFm } from './mercato';
 import { salvaModificheRose } from './rose';
 import {
+  schemaAnnullamento,
+  schemaChiudiProlungamenti,
   schemaFantasquadra,
   schemaFasce,
   schemaLogin,
@@ -30,6 +58,10 @@ import {
   schemaParametri,
   schemaRegolamento,
   schemaRipristino,
+  schemaScambioDefinitivo,
+  schemaScambioPrestiti,
+  schemaSoloData,
+  schemaSvincolo,
 } from './schemi';
 import {
   cookieSessione,
@@ -188,6 +220,117 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
     );
     return c.json({ ...esito, operazioneId: valore });
   });
+
+  // ——— Operazioni (§5.5–§5.8, §5.14) ———
+  // Con `?anteprima=1` verificano e calcolano senza scrivere; senza, ripetono
+  // la verifica nella transazione e registrano.
+
+  async function operazione<R>(
+    c: Context,
+    versione: number,
+    richiesta: R,
+    prepara: (ctx: ContestoOperazione, r: R) => Promise<Esito<PianoOperazione>>,
+    registra: (ctx: ContestoOperazione, r: R) => Promise<Esito<number>>,
+    messaggio: string,
+  ) {
+    if (c.req.query('anteprima') === '1') {
+      const esito = await prepara(await contestoAnteprima(db!, oggiDa(dip.adesso)), richiesta);
+      if (!esito.ok) throw new ErroreScrittura(422, messaggio, esito.errori);
+      return c.json<AnteprimaOperazioneApi>(anteprimaOperazione(esito.valore));
+    }
+    const { valore, esito } = await eseguiScrittura(scrittura(), versione, async (ctx) => {
+      const registrata = await registra(ctx, richiesta);
+      if (!registrata.ok) throw new ErroreScrittura(422, messaggio, registrata.errori);
+      ctx.avvisi.push(...registrata.avvisi);
+      return registrata.valore;
+    });
+    return c.json<EsitoOperazioneApi>({ ...esito, operazioneId: valore });
+  }
+
+  app.post('/operazioni/scambio-definitivo', async (c) => {
+    const richiesta = await leggiCorpo(c, schemaScambioDefinitivo);
+    return operazione(
+      c,
+      richiesta.versione,
+      richiesta,
+      preparaScambioDefinitivo,
+      async (ctx, r) => {
+        const esito = await registraScambioDefinitivo(ctx, r);
+        return esito.ok ? riuscito(esito.valore.operazioneId, esito.avvisi) : esito;
+      },
+      'Lo scambio non si può registrare.',
+    );
+  });
+
+  app.post('/operazioni/scambio-prestiti', async (c) => {
+    const richiesta = await leggiCorpo(c, schemaScambioPrestiti);
+    return operazione(
+      c,
+      richiesta.versione,
+      richiesta,
+      preparaScambioPrestiti,
+      registraScambioPrestiti,
+      'Lo scambio di prestiti non si può registrare.',
+    );
+  });
+
+  app.post('/operazioni/svincolo', async (c) => {
+    const richiesta = await leggiCorpo(c, schemaSvincolo);
+    return operazione(c, richiesta.versione, richiesta, preparaSvincolo, registraSvincolo, 'Lo svincolo non si può registrare.');
+  });
+
+  app.post('/contratti/:id/prolunga', async (c) => {
+    const contrattoId = idDaParametro(c);
+    const { versione, data } = await leggiCorpo(c, schemaSoloData);
+    return operazione(
+      c,
+      versione,
+      { contrattoId, data },
+      preparaProlungamento,
+      registraProlungamento,
+      'Il contratto non si può prolungare.',
+    );
+  });
+
+  app.post('/prestiti/:id/termina', async (c) => {
+    const prestitoId = idDaParametro(c);
+    const { versione, data } = await leggiCorpo(c, schemaSoloData);
+    return operazione(
+      c,
+      versione,
+      { prestitoId, data },
+      preparaFinePrestito,
+      registraFinePrestito,
+      'Il prestito non si può terminare.',
+    );
+  });
+
+  app.get('/operazioni', async (c) => {
+    const [recenti, ultima] = await Promise.all([
+      db!.select().from(s.operazioni).where(isNull(s.operazioni.annullataIl)).orderBy(desc(s.operazioni.id)).limit(30),
+      ultimaOperazione(db!),
+    ]);
+    return c.json<OperazioniAdminApi>({
+      operazioni: await costruisciOperazioni(db!, recenti, false),
+      annullabile: ultima
+        ? { operazioneId: ultima.id, errori: await verificaAnnullamento(db!, ultima, oggiDa(dip.adesso)) }
+        : null,
+    });
+  });
+
+  app.post('/operazioni/ultima/annulla', async (c) => {
+    const { versione, operazioneId } = await leggiCorpo(c, schemaAnnullamento);
+    const { esito } = await eseguiScrittura(scrittura(), versione, (ctx) => annullaOperazione(ctx, operazioneId));
+    return c.json<EsitoOperazioneApi>({ ...esito, operazioneId });
+  });
+
+  app.post('/prolungamenti/chiudi', async (c) => {
+    const { versione, conferma } = await leggiCorpo(c, schemaChiudiProlungamenti);
+    const { valore, esito } = await eseguiScrittura(scrittura(), versione, (ctx) => chiudiProlungamenti(ctx, conferma));
+    return c.json({ ...esito, contratti: valore });
+  });
+
+  // ——— Impostazioni ———
 
   app.put('/parametri', async (c) => {
     const { versione, conferma, parametri } = await leggiCorpo(c, schemaParametri);

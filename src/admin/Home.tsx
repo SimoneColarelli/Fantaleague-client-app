@@ -147,8 +147,8 @@ const SCORCIATOIE = [
   },
   {
     a: '/admin/operazioni',
-    titolo: 'Movimento FM',
-    testo: 'Premi, multe e correzioni degli FM.',
+    titolo: 'Operazioni',
+    testo: 'Scambi, prestiti, svincoli, prolungamenti e FM. Annulla l’ultima.',
   },
   {
     a: '/admin/impostazioni#backup',

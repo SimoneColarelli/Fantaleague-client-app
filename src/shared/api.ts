@@ -140,3 +140,58 @@ export interface StoricoGiocatoreApi {
   giocatoreId: number;
   voci: VoceStoricoApi[];
 }
+
+/** Riga di un'operazione: un giocatore, da quale squadra a quale, i valori prima e dopo. */
+export interface RigaOperazioneApi {
+  giocatoreId: number | null;
+  /** Nome e ruolo dall'anagrafica: il giocatore può non avere più un contratto aperto. */
+  nome: string | null;
+  ruolo: Ruolo | null;
+  daFantasquadraId: number | null;
+  aFantasquadraId: number | null;
+  /** `null` se il contratto nasce con l'operazione (asta). */
+  prima: StatoContratto | null;
+  /** `null` se il contratto si chiude con l'operazione (svincolo, scadenza). */
+  dopo: StatoContratto | null;
+  /** Per esempio la quotazione usata, il totale T, le date del prestito, il costo del prolungamento. */
+  dettagli: Record<string, unknown> | null;
+}
+
+export interface MovimentoFmApi {
+  fantasquadraId: number;
+  importo: number;
+  causale: string;
+}
+
+/** Oltre questo numero di righe (aggiornamenti, asta) l'elenco ne riporta solo il conteggio. */
+export const MAX_RIGHE_RIASSUNTO = 20;
+
+export interface OperazioneApi {
+  id: number;
+  tipo: TipoOperazione;
+  data: DataIso;
+  stagione: string;
+  fantasquadraAId: number | null;
+  fantasquadraBId: number | null;
+  /** FM pagati tra le due squadre (conguaglio, pagamento dei prestiti) o costo del prolungamento. */
+  fmImporto: number | null;
+  fmPagatoDa: number | null;
+  clausoleDettagli: string | null;
+  /** Etichetta dei movimenti FM manuali. */
+  etichetta: string | null;
+  /** Righe complete; `null` nell'elenco se sono più di MAX_RIGHE_RIASSUNTO: si leggono dal dettaglio. */
+  righe: RigaOperazioneApi[] | null;
+  numeroRighe: number;
+  /** Giocatori coinvolti, per il filtro per giocatore anche quando le righe non ci sono. */
+  giocatoreIds: number[];
+  movimentiFm: MovimentoFmApi[];
+}
+
+export interface OperazioniApi {
+  /** Stagione mostrata: quella chiesta, oppure la più recente con operazioni. */
+  stagione: string | null;
+  /** Stagioni con almeno un'operazione, dalla più recente. */
+  stagioni: string[];
+  /** Dalla più recente per data. */
+  operazioni: OperazioneApi[];
+}

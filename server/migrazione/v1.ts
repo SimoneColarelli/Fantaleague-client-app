@@ -19,6 +19,7 @@ import { vistaLega } from '../../src/shared/lega';
 import { sostituisciImmagineTabellaFasce } from '../../src/shared/regolamento';
 import type { Db } from '../db';
 import { leggiDati } from '../letture';
+import { periodoCorrente } from '../operazioni/comuni';
 import { registraScambioDefinitivo } from '../operazioni/scambioDefinitivo';
 
 /** Data dell'asta da cui parte il seed. */
@@ -346,7 +347,7 @@ export async function migraDatiV1(tx: Db, input: InputMigrazioneV1): Promise<Rie
           inSerieA: a.v1.in_serie_a,
         }));
     const esito = await registraScambioDefinitivo(
-      tx,
+      { tx, oggi, periodo: await periodoCorrente(tx) },
       {
         squadraAId,
         squadraBId,
@@ -355,7 +356,6 @@ export async function migraDatiV1(tx: Db, input: InputMigrazioneV1): Promise<Rie
         conguaglio: null,
         data,
       },
-      oggi,
     );
     if (!esito.ok) throw new ErroreMigrazione(esito.errori.map((e) => `Scambio del ${data}: ${e}`));
     scambi.push({

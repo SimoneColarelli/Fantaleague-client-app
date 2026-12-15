@@ -416,7 +416,11 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 
 **Annulla ultima operazione** vale solo per l'operazione più recente; si può ripetere per tornare indietro un passo alla volta.
 - Ripristina i valori salvati in `righe_operazione`, riapre o chiude contratti e prestiti, cancella i movimenti FM.
-- Non tocca i cambi di stato manuali fatti nel frattempo (convocato, Serie A).
+- Non tocca i cambi di stato manuali fatti nel frattempo (convocato, Serie A): convocato e Serie A tornano come prima solo se nessuno li ha cambiati dopo l'operazione.
+- L'operazione non si cancella: riceve `annullata_il` e sparisce dalle Operazioni pubbliche e dallo storico dei giocatori.
+- Le fini automatiche dei prestiti (motivo "scadenza") non contano come ultima operazione: si annulla quella prima.
+- Uno scambio di prestiti non si può più annullare quando uno dei suoi prestiti è già finito.
+- Si possono annullare scambi definitivi, scambi di prestiti, svincoli, prolungamenti, fini anticipate dei prestiti e movimenti FM.
 
 ### 5.15 Medie e scostamenti (scheda fantasquadra)
 
@@ -449,7 +453,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 |---|---|
 | `/api/versione` | versione dei dati: l'app la confronta con quella della sua copia locale |
 | `/api/dati` | versione, periodo corrente e stato del mercato, parametri, fasce, fantasquadre con FM e palmarès, contratti aperti con anagrafica e prestiti, cambi convocati del periodo. Niente valori che dipendono dalla data di oggi: li calcola il client |
-| `/api/operazioni` | operazioni di una stagione (`stagione`), in forma riassunta; i filtri per squadra, giocatore e tipo li applica il client |
+| `/api/operazioni` | operazioni non annullate di una stagione (`stagione`, per esempio `2026-27`; senza, la più recente che ha operazioni), dalla più recente, con l'elenco delle stagioni. Le operazioni con più di 20 righe arrivano senza righe, con il loro numero e gli id dei giocatori. I filtri per squadra, giocatore e tipo li applica il client. In cache con `Netlify-Vary: query=stagione` |
 | `/api/operazioni/:id` | dettaglio di un'operazione, con tutte le righe |
 | `/api/giocatori/:id/storico` | operazioni di un giocatore |
 | `/api/regolamento` | markdown corrente (tag di cache `regolamento`) |
@@ -462,7 +466,8 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 | `/api/admin/dati` | gli stessi dati di `/api/dati`, letti sempre dal database, più i nomi delle squadre nei file di Leghe |
 | `/api/admin/cache` | svuota a mano la cache della CDN (POST), se lo svuotamento automatico è fallito |
 | `/api/admin/rose` | convocati e Serie A di più giocatori in un solo salvataggio (POST): prima la Serie A, poi le uscite, poi le entrate; se una regola non torna non si salva niente |
-| `/api/admin/operazioni/{scambio-definitivo, scambio-prestiti, svincolo, movimento-fm}` | registrazione delle operazioni (in M2 solo `movimento-fm`) |
+| `/api/admin/operazioni/{scambio-definitivo, scambio-prestiti, svincolo, movimento-fm}` | registrazione delle operazioni (POST) |
+| `/api/admin/operazioni` | ultime 30 operazioni non annullate, dalla più recente, e quella annullabile con gli eventuali motivi di blocco (GET) |
 | `/api/admin/prestiti/:id/termina` | fine anticipata di un prestito |
 | `/api/admin/contratti/:id/prolunga`, `/api/admin/prolungamenti/chiudi` | prolungamenti |
 | `/api/admin/import/{asta, aggiornamento-totale, aggiornamento-quotazioni, aggiornamento-serie-a}` | import |
@@ -473,7 +478,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 | `/api/admin/regolamento` | upload del .md (POST) |
 | `/api/admin/backup`, `/api/admin/backup/salvati[/:id]`, `/api/admin/ripristino` | download di tutti i dati in JSON; copie automatiche; ripristino con doppia conferma |
 | `/api/admin/export-leghe` | export per Leghe |
-| `/api/admin/operazioni/ultima/annulla` | annullamento |
+| `/api/admin/operazioni/ultima/annulla` | annullamento (POST con l'id dell'operazione vista: se nel frattempo l'ultima è cambiata, risponde 409) |
 
 **Concorrenza:** ogni conferma porta con sé la versione dei dati vista nell'anteprima. Se nel frattempo è cambiata, la conferma viene rifiutata.
 
@@ -499,7 +504,7 @@ Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono,
 
 - **Home:** stato del mercato (apri/chiudi, con conferma), avvisi sulle rose, scorciatoie, "Aggiorna il sito".
 - **Operazioni:** procedura guidata per ogni tipo, con l'anteprima dei calcoli e i messaggi di blocco; elenco con "Annulla ultima operazione".
-- **Rose:** per ogni squadra, interruttori per convocato (con il contatore dei cambi) e Serie A, salvati in blocco con un solo "Salva"; fine prestito, prolungamento del contratto.
+- **Rose:** per ogni squadra, interruttori per convocato (con il contatore dei cambi) e Serie A, salvati in blocco con un solo "Salva". Toccando un giocatore compaiono "Prolunga il contratto", "Svincola" o "Termina il prestito", che aprono il modulo dell'operazione già compilato.
 - **Import:** asta, aggiornamenti, scadenze, sempre con il flusso carica → anteprima → conferma.
 - **Impostazioni:** parametri e fasce (con doppia conferma), chiusura dei prolungamenti, fantasquadre e palmarès, regolamento, backup e ripristino, export per Leghe.
 
@@ -548,7 +553,7 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 | M0 | Setup del progetto, database, modulo di dominio con test | fatto il 14/12/2026, comprese le tabelle sul ramo `dev` di Neon |
 | M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatta il 15/12/2026. Cache della CDN provata sul deploy preview della PR #2: dalla seconda richiesta `/api/versione`, `/api/dati` e `/api/regolamento` arrivano dalla cache durevole senza invocare la function |
 | M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | fatta il 15/12/2026, provata in locale con `npm run dev:prova`. Per provarla sul deploy preview servono le credenziali admin di quel contesto (§13) |
-| M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | inizio gennaio |
+| M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | fatta il 15/12/2026, provata in locale con `npm run dev:prova` |
 | M4 | Aggiornamenti dal file 1: versione minima in produzione | prima dell'aggiornamento di inizio sessione invernale |
 | M5 | Import dell'asta, export per Leghe, scadenze | prima dell'asta invernale (febbraio) |
 

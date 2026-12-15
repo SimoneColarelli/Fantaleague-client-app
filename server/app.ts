@@ -3,7 +3,15 @@ import { Hono } from 'hono';
 import { creaRotteAdmin, type DipendenzeAdmin } from './admin/rotte';
 import { intestazioniCachePubblica, NESSUNA_CACHE } from './cache';
 import type { Db } from './db';
-import { leggiDati, leggiRegolamento, leggiStorico, leggiVersione } from './letture';
+import {
+  isStagioneValida,
+  leggiDati,
+  leggiOperazione,
+  leggiOperazioni,
+  leggiRegolamento,
+  leggiStorico,
+  leggiVersione,
+} from './letture';
 import { ErroreScrittura } from './scritture';
 
 const DATABASE_NON_CONFIGURATO = { errore: 'Database non configurato.' };
@@ -58,6 +66,24 @@ export function creaApp({ db, admin }: Dipendenze) {
     const storico = await leggiStorico(db, id);
     if (!storico) return c.json({ errore: 'Giocatore non trovato.' }, 404);
     return c.json(storico, 200, intestazioniCachePubblica('dati'));
+  });
+
+  app.get('/operazioni', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    const stagione = c.req.query('stagione') || undefined;
+    if (stagione !== undefined && !isStagioneValida(stagione)) {
+      return c.json({ errore: 'Stagione non valida: usa il formato 2026-27.' }, 400);
+    }
+    return c.json(await leggiOperazioni(db, stagione), 200, intestazioniCachePubblica('dati', 'stagione'));
+  });
+
+  app.get('/operazioni/:id', async (c) => {
+    if (!db) return c.json(DATABASE_NON_CONFIGURATO, 503);
+    const id = Number(c.req.param('id'));
+    if (!Number.isSafeInteger(id) || id <= 0) return c.json({ errore: 'Operazione non valida.' }, 400);
+    const operazione = await leggiOperazione(db, id);
+    if (!operazione) return c.json({ errore: 'Operazione non trovata.' }, 404);
+    return c.json(operazione, 200, intestazioniCachePubblica('dati'));
   });
 
   app.route('/admin', creaRotteAdmin({ db, config: null, ...admin }));

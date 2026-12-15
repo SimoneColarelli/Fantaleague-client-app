@@ -2,16 +2,23 @@
 
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import * as s from '../../db/schema';
+import { stagioneDi } from '../../src/domain/date';
 import { FASCE_PREDEFINITE } from '../../src/domain/fasce';
-import type { ContrattoOperazione, Fascia, Squadra } from '../../src/domain/tipi';
-import type { StatoContratto } from '../../src/shared/api';
+import { somma } from '../../src/domain/numeri';
+import { AVVISO_MERCATO_CHIUSO } from '../../src/domain/scadenze';
+import type { ContrattoOperazione, DataIso, Fascia, MovimentoFm, Ruolo, Squadra } from '../../src/domain/tipi';
+import type { AnteprimaOperazioneApi } from '../../src/shared/admin';
+import type { RigaOperazioneApi, StatoContratto, TipoOperazione, TipoPeriodo } from '../../src/shared/api';
 import type { Db } from '../db';
 
 /** Contratto aperto con quanto serve alle operazioni e ai controlli. */
 export interface ContrattoCaricato extends ContrattoOperazione {
+  ruolo: Ruolo;
   fascia: number;
   dq: number;
   inSerieA: boolean;
+  prolungato: boolean;
+  prolungabile: boolean;
   prestitoId: number | null;
 }
 
@@ -63,9 +70,12 @@ export async function caricaContratti(db: Db, contrattoIds: readonly number[]): 
         scadenza: c.scadenza,
         convocato: c.convocato,
         prestito: p ? { fantasquadraId: p.fantasquadraId, dataInizio: p.dataInizio, dataFine: p.dataFine } : null,
+        ruolo: g.ruolo,
         fascia: c.fascia,
         dq: c.dq,
         inSerieA: g.inSerieA,
+        prolungato: c.prolungato,
+        prolungabile: c.prolungabile,
         prestitoId: p?.id ?? null,
       },
     ]),
@@ -112,4 +122,133 @@ export function statoContratto(c: {
     scadenza: c.scadenza,
     convocato: c.convocato,
   };
+}
+
+/** Stato di un contratto caricato, per `righe_operazione`. */
+export function statoCaricato(c: ContrattoCaricato): StatoContratto {
+  return {
+    fantasquadraId: c.fantasquadraId,
+    prezzoAcquisto: c.prezzo,
+    valoreSvincolo: c.valoreSvincolo,
+    quotazione: c.quotazione,
+    dq: c.dq,
+    fascia: c.fascia,
+    scadenza: c.scadenza,
+    convocato: c.convocato,
+  };
+}
+
+/** Dove si legge per preparare un'operazione: il database o la transazione di scrittura. */
+export interface ContestoOperazione {
+  tx: Db;
+  oggi: DataIso;
+  periodo: { id: number; tipo: TipoPeriodo } | null;
+}
+
+/** Contesto per un'anteprima: legge dal database, senza transazione. */
+export async function contestoAnteprima(db: Db, oggi: DataIso): Promise<ContestoOperazione> {
+  return { tx: db, oggi, periodo: await periodoCorrente(db) };
+}
+
+/** Avviso per le operazioni di mercato registrate a mercato chiuso (§5.11). */
+export function avvisiMercato(ctx: ContestoOperazione): string[] {
+  return ctx.periodo?.tipo === 'mercato' ? [] : [AVVISO_MERCATO_CHIUSO];
+}
+
+/** Riga da scrivere: quella mostrata, più i riferimenti a contratti e prestiti. */
+export interface RigaPiano extends RigaOperazioneApi {
+  contrattoPrimaId: number | null;
+  contrattoDopoId: number | null;
+  prestitoId: number | null;
+}
+
+/**
+ * Operazione verificata e calcolata: serve all'anteprima così com'è e alla
+ * conferma, che la scrive. Le righe dei contratti o prestiti che nascono con
+ * l'operazione ricevono gli id al momento della scrittura.
+ */
+export interface PianoOperazione {
+  valori: {
+    tipo: TipoOperazione;
+    data: DataIso;
+    fantasquadraAId?: number | null;
+    fantasquadraBId?: number | null;
+    fmImporto?: number | null;
+    fmPagatoDa?: number | null;
+    clausoleDettagli?: string | null;
+    etichetta?: string | null;
+  };
+  righe: RigaPiano[];
+  movimentiFm: MovimentoFm[];
+  /** Squadre coinvolte, con gli FM di prima. */
+  squadre: Squadra[];
+  avvisi: string[];
+}
+
+export function rigaApi({ contrattoPrimaId: _p, contrattoDopoId: _d, prestitoId: _r, ...riga }: RigaPiano): RigaOperazioneApi {
+  return riga;
+}
+
+export function anteprimaOperazione(piano: PianoOperazione): AnteprimaOperazioneApi {
+  const v = piano.valori;
+  return {
+    operazione: {
+      id: 0,
+      tipo: v.tipo,
+      data: v.data,
+      stagione: stagioneDi(v.data),
+      fantasquadraAId: v.fantasquadraAId ?? null,
+      fantasquadraBId: v.fantasquadraBId ?? null,
+      fmImporto: v.fmImporto ?? null,
+      fmPagatoDa: v.fmPagatoDa ?? null,
+      clausoleDettagli: v.clausoleDettagli ?? null,
+      etichetta: v.etichetta ?? null,
+      righe: piano.righe.map(rigaApi),
+      numeroRighe: piano.righe.length,
+      giocatoreIds: piano.righe.flatMap((r) => (r.giocatoreId === null ? [] : [r.giocatoreId])),
+      movimentiFm: piano.movimentiFm,
+    },
+    fm: piano.squadre.map((q) => ({
+      fantasquadraId: q.id,
+      prima: q.fm,
+      dopo: q.fm + somma(piano.movimentiFm.filter((m) => m.fantasquadraId === q.id).map((m) => m.importo)),
+    })),
+    avvisi: piano.avvisi,
+  };
+}
+
+/** Scrive la riga dell'operazione e i movimenti FM; restituisce l'id dell'operazione. */
+export async function inserisciOperazione(ctx: ContestoOperazione, piano: PianoOperazione): Promise<number> {
+  const v = piano.valori;
+  const [operazione] = await ctx.tx
+    .insert(s.operazioni)
+    .values({
+      ...v,
+      clausoleDettagli: v.clausoleDettagli?.trim() || null,
+      stagione: stagioneDi(v.data),
+      periodoId: ctx.periodo?.id ?? null,
+    })
+    .returning({ id: s.operazioni.id });
+  const operazioneId = operazione!.id;
+  if (piano.movimentiFm.length > 0) {
+    await ctx.tx
+      .insert(s.movimentiFm)
+      .values(piano.movimentiFm.map((m) => ({ ...m, operazioneId, data: v.data })));
+  }
+  return operazioneId;
+}
+
+export async function inserisciRiga(tx: Db, operazioneId: number, riga: RigaPiano): Promise<void> {
+  await tx.insert(s.righeOperazione).values({
+    operazioneId,
+    giocatoreId: riga.giocatoreId,
+    daFantasquadraId: riga.daFantasquadraId,
+    aFantasquadraId: riga.aFantasquadraId,
+    contrattoPrimaId: riga.contrattoPrimaId,
+    contrattoDopoId: riga.contrattoDopoId,
+    prestitoId: riga.prestitoId,
+    prima: riga.prima,
+    dopo: riga.dopo,
+    dettagli: riga.dettagli,
+  });
 }

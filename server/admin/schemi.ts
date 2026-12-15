@@ -5,8 +5,14 @@ import { z } from 'zod';
 import {
   MAX_CARATTERI_REGOLAMENTO,
   type ModificheRose,
+  type RichiestaAnnullamento,
   type RichiestaFantasquadra,
+  type RichiestaFinePrestito,
   type RichiestaMovimentoFm,
+  type RichiestaProlungamento,
+  type RichiestaScambioDefinitivo,
+  type RichiestaScambioPrestiti,
+  type RichiestaSvincolo,
 } from '../../src/shared/admin';
 
 /** Versione dei dati vista dall'admin: se nel frattempo è cambiata, la scrittura è rifiutata. */
@@ -39,6 +45,55 @@ export const schemaMovimentoFm = z.object({
   etichetta: z.string().max(200),
   data: z.string(),
 });
+
+// Le regole di gioco (importi positivi, quotazioni intere, date) le controlla
+// il dominio, con messaggi chiari: qui si fissano solo forma e limiti larghi.
+const id = z.number().int().positive();
+const numeroLargo = z.number().min(-1_000_000).max(1_000_000);
+const data = z.string().max(10);
+const clausole = z.string().max(2000).nullable();
+const pagamento = z.object({ importo: numeroLargo, pagatoDa: id }).nullable();
+const giocatoriDaScambiare = z
+  .array(z.object({ contrattoId: id, quotazione: numeroLargo.optional(), inSerieA: z.boolean().optional() }))
+  .max(50);
+const giocatoriDaPrestare = z.array(z.object({ contrattoId: id, dataFine: data })).max(50);
+
+export const schemaScambioDefinitivo = z.object({
+  versione,
+  squadraAId: id,
+  squadraBId: id,
+  cedutiDaA: giocatoriDaScambiare,
+  cedutiDaB: giocatoriDaScambiare,
+  conguaglio: pagamento,
+  data,
+  clausoleDettagli: clausole,
+});
+
+export const schemaScambioPrestiti = z.object({
+  versione,
+  squadraAId: id,
+  squadraBId: id,
+  prestatiDaA: giocatoriDaPrestare,
+  prestatiDaB: giocatoriDaPrestare,
+  pagamento,
+  data,
+  clausoleDettagli: clausole,
+});
+
+export const schemaSvincolo = z.object({
+  versione,
+  fantasquadraId: id,
+  contrattoIds: z.array(id).max(50),
+  data,
+  clausoleDettagli: clausole,
+});
+
+/** Prolungamento e fine anticipata di un prestito: l'id è nel percorso. */
+export const schemaSoloData = z.object({ versione, data });
+
+export const schemaAnnullamento = z.object({ versione, operazioneId: id });
+
+export const schemaChiudiProlungamenti = z.object({ versione, conferma: z.string() });
 
 export const schemaParametri = z.object({
   versione,
@@ -95,4 +150,10 @@ export const schemaRipristino = z.object({
 const _rose: z.ZodType<ModificheRose> = schemaModificheRose;
 const _movimento: z.ZodType<RichiestaMovimentoFm> = schemaMovimentoFm;
 const _fantasquadra: z.ZodType<RichiestaFantasquadra> = schemaFantasquadra;
-void [_rose, _movimento, _fantasquadra];
+const _scambio: z.ZodType<RichiestaScambioDefinitivo> = schemaScambioDefinitivo;
+const _prestiti: z.ZodType<RichiestaScambioPrestiti> = schemaScambioPrestiti;
+const _svincolo: z.ZodType<RichiestaSvincolo> = schemaSvincolo;
+const _soloData: z.ZodType<Omit<RichiestaProlungamento, 'contrattoId'> & Omit<RichiestaFinePrestito, 'prestitoId'>> =
+  schemaSoloData;
+const _annullamento: z.ZodType<RichiestaAnnullamento> = schemaAnnullamento;
+void [_rose, _movimento, _fantasquadra, _scambio, _prestiti, _svincolo, _soloData, _annullamento];

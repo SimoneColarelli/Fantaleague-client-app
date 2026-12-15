@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { isConvocato } from '../domain/rosa';
 import { RUOLI, type DataIso } from '../domain/tipi';
 import { NOMI_RUOLI } from '../public/giocatori/elenco';
@@ -8,7 +8,7 @@ import type { DatiApi } from '../shared/api';
 import { contrattoRosa, vistaLega, type VistaGiocatore, type VistaLega, type VistaSquadra } from '../shared/lega';
 import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
-import { IconaAttenzione } from '../ui/Icone';
+import { IconaAttenzione, IconaGiu } from '../ui/Icone';
 import { inviaJson, useScrittura } from './api';
 import { ConDatiAdmin } from './comuni';
 import { Interruttore, MessaggioErrore, MessaggioEsito, Pulsante } from './componenti';
@@ -114,6 +114,9 @@ function EditorRose({ lega, dati }: { lega: VistaLega; dati: DatiAdminApi }) {
         modifiche={modifiche}
       />
       <ListaRosa vista={scelta} lega={dopo} iniziali={iniziali} modifiche={modifiche} onCambia={cambia} />
+      <p className="px-1 text-xs text-tenue">
+        Tocca un giocatore per prolungarne il contratto, svincolarlo o terminarne il prestito.
+      </p>
 
       {(numeroModifiche > 0 || salva.error || salva.data) && (
         <>
@@ -323,6 +326,7 @@ function ListaRosa({
                   squadraId={vista.squadra.id}
                   iniziale={iniziali.get(g.contratto.id)!}
                   modifica={modifiche.get(g.contratto.id)}
+                  conModifiche={modifiche.size > 0}
                   onCambia={onCambia}
                 />
               ))}
@@ -346,6 +350,7 @@ function RigaGiocatore({
   squadraId,
   iniziale,
   modifica,
+  conModifiche,
   onCambia,
 }: {
   g: VistaGiocatore;
@@ -353,8 +358,11 @@ function RigaGiocatore({
   squadraId: number;
   iniziale: VistaGiocatore;
   modifica: Modifica | undefined;
+  /** Ci sono modifiche non salvate: le operazioni si aprono dopo averle salvate o annullate. */
+  conModifiche: boolean;
   onCambia: (contrattoId: number, campo: keyof Modifica, valore: boolean) => void;
 }) {
+  const [aperto, setAperto] = useState(false);
   const c = g.contratto;
   const convocato = isConvocato(contrattoRosa(c), lega.oggi);
   const inSerieA = c.giocatore.inSerieA;
@@ -363,29 +371,72 @@ function RigaGiocatore({
   const daAltri = c.fantasquadraId !== squadraId && c.prestito;
   const nome = c.giocatore.nome;
 
+  // Operazioni sul giocatore, nella pagina Operazioni con il modulo già compilato.
+  const azioni: [string, string][] = daAltri
+    ? [['Termina il prestito', `?nuova=fine-prestito&prestito=${c.prestito!.id}`]]
+    : [
+        ...(c.prolungabile && !c.prolungato
+          ? ([['Prolunga il contratto', `?nuova=prolungamento&contratto=${c.id}`]] as [string, string][])
+          : []),
+        ['Svincola', `?nuova=svincolo&squadra=${c.fantasquadraId}&contratto=${c.id}`],
+      ];
+
+  const testo = (
+    <>
+      <span className={`block truncate text-sm font-medium ${inSerieA ? '' : 'text-secondario'}`}>{nome}</span>
+      <span className="block truncate text-xs text-tenue">
+        {c.giocatore.squadraSerieA || 'Senza squadra'}
+        {daAltri &&
+          ` · in prestito da ${lega.nomi.get(c.fantasquadraId)} fino al ${formattaData(c.prestito!.dataFine)}`}
+      </span>
+    </>
+  );
+
   return (
-    <li className="flex min-h-14 items-center gap-1 py-1 pr-1 pl-4">
-      <div className="min-w-0 flex-1 py-1">
-        <p className={`truncate text-sm font-medium ${inSerieA ? '' : 'text-secondario'}`}>{nome}</p>
-        <p className="truncate text-xs text-tenue">
-          {c.giocatore.squadraSerieA || 'Senza squadra'}
-          {daAltri &&
-            ` · in prestito da ${lega.nomi.get(c.fantasquadraId)} fino al ${formattaData(c.prestito!.dataFine)}`}
-        </p>
+    <li className="py-1 pr-1 pl-4">
+      <div className="flex min-h-12 items-center gap-1">
+        {conModifiche ? (
+          <div className="min-w-0 flex-1 py-1">{testo}</div>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={aperto}
+            onClick={() => setAperto(!aperto)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-left"
+          >
+            <span className="min-w-0 flex-1">{testo}</span>
+            <IconaGiu
+              className={`size-4 flex-none text-tenue transition-transform motion-reduce:transition-none ${aperto ? 'rotate-180' : ''}`}
+            />
+          </button>
+        )}
+        <Interruttore
+          acceso={inSerieA}
+          etichetta={`${nome} in Serie A`}
+          modificato={modifica?.inSerieA !== undefined}
+          onCambia={(v) => onCambia(c.id, 'inSerieA', v)}
+        />
+        <Interruttore
+          acceso={convocato}
+          etichetta={`${nome} convocato`}
+          disabilitato={!convocabile && iniziale.contratto.convocato === convocato}
+          modificato={modifica?.convocato !== undefined}
+          onCambia={(v) => onCambia(c.id, 'convocato', v)}
+        />
       </div>
-      <Interruttore
-        acceso={inSerieA}
-        etichetta={`${nome} in Serie A`}
-        modificato={modifica?.inSerieA !== undefined}
-        onCambia={(v) => onCambia(c.id, 'inSerieA', v)}
-      />
-      <Interruttore
-        acceso={convocato}
-        etichetta={`${nome} convocato`}
-        disabilitato={!convocabile && iniziale.contratto.convocato === convocato}
-        modificato={modifica?.convocato !== undefined}
-        onCambia={(v) => onCambia(c.id, 'convocato', v)}
-      />
+      {aperto && !conModifiche && (
+        <div className="flex flex-wrap gap-2 pt-1 pb-2">
+          {azioni.map(([etichetta, query]) => (
+            <Link
+              key={etichetta}
+              to={`/admin/operazioni${query}`}
+              className="flex h-9 items-center rounded-full bg-rialzo px-4 text-sm font-medium transition-colors hover:bg-attivo"
+            >
+              {etichetta}
+            </Link>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

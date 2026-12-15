@@ -1,22 +1,23 @@
-// Registrazione di uno scambio definitivo (§5.5). Va chiamata dentro una
-// transazione: se qualcosa fallisce non resta scritto nulla.
+// Scambio definitivo (§5.5). `prepara` verifica e calcola senza scrivere
+// (anteprima); `registra` ripete la verifica nella transazione e scrive.
 
 import { eq } from 'drizzle-orm';
 import * as s from '../../db/schema';
 import type { Pagamento } from '../../src/domain/controlli';
-import { stagioneDi } from '../../src/domain/date';
 import { calcolaScambioDefinitivo, type AcquistoScambio, type GiocatoreCeduto } from '../../src/domain/scambio';
-import { AVVISO_MERCATO_CHIUSO } from '../../src/domain/scadenze';
 import { fallito, riuscito, type DataIso, type Esito } from '../../src/domain/tipi';
-import type { Db } from '../db';
+import type { StatoContratto } from '../../src/shared/api';
 import {
+  avvisiMercato,
   caricaContratti,
   caricaFasce,
   caricaSquadre,
-  incrementaVersione,
-  periodoCorrente,
-  statoContratto,
+  inserisciOperazione,
+  inserisciRiga,
+  statoCaricato,
+  type ContestoOperazione,
   type ContrattoCaricato,
+  type PianoOperazione,
 } from './comuni';
 
 export interface GiocatoreDaScambiare {
@@ -39,22 +40,27 @@ export interface RichiestaScambioDefinitivo {
   clausoleDettagli?: string | null;
 }
 
+interface PianoScambio extends PianoOperazione {
+  acquisti: { acquisto: AcquistoScambio; vecchio: ContrattoCaricato; inSerieA: boolean; dopo: StatoContratto }[];
+}
+
 export interface ScambioRegistrato {
   operazioneId: number;
   acquisti: AcquistoScambio[];
 }
 
-export async function registraScambioDefinitivo(
-  tx: Db,
+export async function preparaScambioDefinitivo(
+  ctx: ContestoOperazione,
   richiesta: RichiestaScambioDefinitivo,
-  oggi: DataIso,
-): Promise<Esito<ScambioRegistrato>> {
+): Promise<Esito<PianoScambio>> {
   const tuttiIGiocatori = [...richiesta.cedutiDaA, ...richiesta.cedutiDaB];
-  const [squadre, contratti, fasce, periodo] = await Promise.all([
-    caricaSquadre(tx, [richiesta.squadraAId, richiesta.squadraBId]),
-    caricaContratti(tx, tuttiIGiocatori.map((g) => g.contrattoId)),
-    caricaFasce(tx),
-    periodoCorrente(tx),
+  const [squadre, contratti, fasce] = await Promise.all([
+    caricaSquadre(ctx.tx, [richiesta.squadraAId, richiesta.squadraBId]),
+    caricaContratti(
+      ctx.tx,
+      tuttiIGiocatori.map((g) => g.contrattoId),
+    ),
+    caricaFasce(ctx.tx),
   ]);
 
   const squadraA = squadre.find((q) => q.id === richiesta.squadraAId);
@@ -79,33 +85,80 @@ export async function registraScambioDefinitivo(
     cedutiDaB: ceduti(richiesta.cedutiDaB),
     conguaglio: richiesta.conguaglio,
     data: richiesta.data,
-    oggi,
+    oggi: ctx.oggi,
     fasce,
   });
   if (!esito.ok) return esito;
 
-  const [operazione] = await tx
-    .insert(s.operazioni)
-    .values({
-      tipo: 'scambio_definitivo',
-      data: richiesta.data,
-      stagione: stagioneDi(richiesta.data),
-      periodoId: periodo?.id ?? null,
-      fantasquadraAId: squadraA.id,
-      fantasquadraBId: squadraB.id,
-      fmImporto: richiesta.conguaglio?.importo ?? null,
-      fmPagatoDa: richiesta.conguaglio?.pagatoDa ?? null,
-      clausoleDettagli: richiesta.clausoleDettagli?.trim() || null,
-    })
-    .returning({ id: s.operazioni.id });
-  const operazioneId = operazione!.id;
-
   const inSerieA = new Map(tuttiIGiocatori.map((g) => [g.contrattoId, g.inSerieA ?? true]));
   const totali = new Map(esito.valore.totali.map((t) => [t.fantasquadraId, t.totale]));
 
-  for (const acquisto of esito.valore.acquisti) {
-    const vecchio: ContrattoCaricato = contratti.get(acquisto.contrattoCedutoId)!;
+  const acquisti = esito.valore.acquisti.map((acquisto) => {
+    const vecchio = contratti.get(acquisto.contrattoCedutoId)!;
+    const dopo: StatoContratto = {
+      fantasquadraId: acquisto.aFantasquadraId,
+      prezzoAcquisto: acquisto.prezzo,
+      valoreSvincolo: acquisto.prezzo,
+      quotazione: acquisto.quotazione,
+      dq: 0,
+      fascia: acquisto.fascia,
+      scadenza: acquisto.scadenza,
+      convocato: acquisto.convocato,
+    };
+    return { acquisto, vecchio, inSerieA: inSerieA.get(vecchio.contrattoId)!, dopo };
+  });
 
+  return riuscito(
+    {
+      valori: {
+        tipo: 'scambio_definitivo',
+        data: richiesta.data,
+        fantasquadraAId: squadraA.id,
+        fantasquadraBId: squadraB.id,
+        fmImporto: richiesta.conguaglio?.importo ?? null,
+        fmPagatoDa: richiesta.conguaglio?.pagatoDa ?? null,
+        clausoleDettagli: richiesta.clausoleDettagli,
+      },
+      righe: acquisti.map(({ acquisto, vecchio, inSerieA: serieA, dopo }) => ({
+        giocatoreId: acquisto.giocatoreId,
+        nome: vecchio.nome,
+        ruolo: vecchio.ruolo,
+        daFantasquadraId: acquisto.daFantasquadraId,
+        aFantasquadraId: acquisto.aFantasquadraId,
+        contrattoPrimaId: vecchio.contrattoId,
+        contrattoDopoId: null,
+        prestitoId: acquisto.riscatto ? vecchio.prestitoId : null,
+        prima: statoCaricato(vecchio),
+        dopo,
+        dettagli: {
+          quotazioneUsata: acquisto.quotazione,
+          totale: totali.get(acquisto.aFantasquadraId) ?? null,
+          riscatto: acquisto.riscatto,
+          inSerieAPrima: vecchio.inSerieA,
+          inSerieADopo: serieA,
+        },
+      })),
+      movimentiFm: esito.valore.movimentiFm,
+      squadre: [squadraA, squadraB],
+      avvisi: [...esito.avvisi, ...avvisiMercato(ctx)],
+      acquisti,
+    },
+    [],
+  );
+}
+
+/** Registra lo scambio. Va chiamata dentro una transazione: se qualcosa fallisce non resta scritto nulla. */
+export async function registraScambioDefinitivo(
+  ctx: ContestoOperazione,
+  richiesta: RichiestaScambioDefinitivo,
+): Promise<Esito<ScambioRegistrato>> {
+  const esito = await preparaScambioDefinitivo(ctx, richiesta);
+  if (!esito.ok) return esito;
+  const piano = esito.valore;
+  const { tx } = ctx;
+  const operazioneId = await inserisciOperazione(ctx, piano);
+
+  for (const [i, { acquisto, vecchio, inSerieA, dopo }] of piano.acquisti.entries()) {
     await tx
       .update(s.contratti)
       .set({ chiusoIl: richiesta.data, motivoChiusura: 'ceduto', operazioneChiusuraId: operazioneId })
@@ -118,66 +171,31 @@ export async function registraScambioDefinitivo(
         .where(eq(s.prestiti.id, vecchio.prestitoId));
     }
 
-    const nuovo = {
-      giocatoreId: acquisto.giocatoreId,
-      fantasquadraId: acquisto.aFantasquadraId,
-      operazioneAcquistoId: operazioneId,
-      dataAcquisto: acquisto.dataAcquisto,
-      prezzoAcquisto: acquisto.prezzo,
-      fascia: acquisto.fascia,
-      quotazione: acquisto.quotazione,
-      dq: 0,
-      valoreSvincolo: acquisto.prezzo,
-      scadenza: acquisto.scadenza,
-      prolungato: false,
-      prolungabile: true,
-      convocato: acquisto.convocato,
-    };
-    const [contrattoNuovo] = await tx.insert(s.contratti).values(nuovo).returning({ id: s.contratti.id });
+    const [contrattoNuovo] = await tx
+      .insert(s.contratti)
+      .values({
+        giocatoreId: acquisto.giocatoreId,
+        fantasquadraId: dopo.fantasquadraId,
+        operazioneAcquistoId: operazioneId,
+        dataAcquisto: acquisto.dataAcquisto,
+        prezzoAcquisto: dopo.prezzoAcquisto,
+        fascia: dopo.fascia,
+        quotazione: dopo.quotazione,
+        dq: 0,
+        valoreSvincolo: dopo.valoreSvincolo,
+        scadenza: dopo.scadenza,
+        prolungato: false,
+        prolungabile: true,
+        convocato: dopo.convocato,
+      })
+      .returning({ id: s.contratti.id });
 
-    const serieA = inSerieA.get(vecchio.contrattoId)!;
-    if (serieA !== vecchio.inSerieA) {
-      await tx.update(s.giocatori).set({ inSerieA: serieA }).where(eq(s.giocatori.id, acquisto.giocatoreId));
+    if (inSerieA !== vecchio.inSerieA) {
+      await tx.update(s.giocatori).set({ inSerieA }).where(eq(s.giocatori.id, acquisto.giocatoreId));
     }
 
-    await tx.insert(s.righeOperazione).values({
-      operazioneId,
-      giocatoreId: acquisto.giocatoreId,
-      daFantasquadraId: acquisto.daFantasquadraId,
-      aFantasquadraId: acquisto.aFantasquadraId,
-      contrattoPrimaId: vecchio.contrattoId,
-      contrattoDopoId: contrattoNuovo!.id,
-      prestitoId: acquisto.riscatto ? vecchio.prestitoId : null,
-      prima: statoContratto({
-        fantasquadraId: vecchio.fantasquadraId,
-        prezzoAcquisto: vecchio.prezzo,
-        valoreSvincolo: vecchio.valoreSvincolo,
-        quotazione: vecchio.quotazione,
-        dq: vecchio.dq,
-        fascia: vecchio.fascia,
-        scadenza: vecchio.scadenza,
-        convocato: vecchio.convocato,
-      }),
-      dopo: statoContratto(nuovo),
-      dettagli: {
-        quotazioneUsata: acquisto.quotazione,
-        totale: totali.get(acquisto.aFantasquadraId) ?? null,
-        riscatto: acquisto.riscatto,
-        inSerieAPrima: vecchio.inSerieA,
-        inSerieADopo: serieA,
-      },
-    });
+    await inserisciRiga(tx, operazioneId, { ...piano.righe[i]!, contrattoDopoId: contrattoNuovo!.id });
   }
 
-  if (esito.valore.movimentiFm.length > 0) {
-    await tx.insert(s.movimentiFm).values(
-      esito.valore.movimentiFm.map((m) => ({ ...m, operazioneId, data: richiesta.data })),
-    );
-  }
-
-  await incrementaVersione(tx);
-
-  const avvisi = [...esito.avvisi];
-  if (periodo?.tipo !== 'mercato') avvisi.push(AVVISO_MERCATO_CHIUSO);
-  return riuscito({ operazioneId, acquisti: esito.valore.acquisti }, avvisi);
+  return riuscito({ operazioneId, acquisti: piano.acquisti.map((a) => a.acquisto) }, piano.avvisi);
 }

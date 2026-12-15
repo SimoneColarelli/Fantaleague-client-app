@@ -3,11 +3,12 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { messaggioErrore } from '../../dati/api';
 import { queryStorico } from '../../dati/query';
-import type { TipoOperazione, VoceStoricoApi } from '../../shared/api';
+import type { VoceStoricoApi } from '../../shared/api';
 import type { VistaGiocatore, VistaLega } from '../../shared/lega';
 import { Barra, BloccoErrore } from '../../ui/comuni';
 import { conSegno, data, numero } from '../../ui/formato';
 import { IconaChiudi } from '../../ui/Icone';
+import { NOMI_TIPI } from '../../ui/operazioni';
 import { NOME_RUOLO, PillolaStato, ruoliMantra } from './elenco';
 
 /** Giocatore aperto nel pannello, nel parametro `g` dell'indirizzo. */
@@ -32,19 +33,6 @@ export function useGiocatoreAperto() {
   return { id, apri, chiudi };
 }
 
-const TIPI: Record<TipoOperazione, string> = {
-  asta: 'Asta',
-  scambio_definitivo: 'Scambio definitivo',
-  scambio_prestiti: 'Scambio di prestiti',
-  svincolo: 'Svincolo',
-  prolungamento: 'Prolungamento del contratto',
-  fine_prestito: 'Fine del prestito',
-  movimento_fm: 'Movimento FM',
-  scadenze_contratti: 'Scadenza del contratto',
-  aggiornamento_totale: 'Aggiornamento dei valori',
-  aggiornamento_quotazioni: 'Aggiornamento delle quotazioni',
-  aggiornamento_serie_a: 'Aggiornamento della Serie A',
-};
 
 /** Pannello con tutti i dati di un giocatore e il suo storico. */
 export function SchedaGiocatore({
@@ -219,7 +207,7 @@ function VoceStorico({ v, lega }: { v: VoceStoricoApi; lega: VistaLega }) {
   return (
     <li className="border-t border-linea py-3 first:border-t-0">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-medium">{TIPI[v.tipo]}</p>
+        <p className="text-sm font-medium">{NOMI_TIPI[v.tipo]}</p>
         <p className="num flex-none text-xs text-tenue">{data(v.data)}</p>
       </div>
       {passaggio && <p className="mt-0.5 text-sm text-secondario">{passaggio}</p>}

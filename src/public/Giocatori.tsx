@@ -6,7 +6,7 @@ import type { Ruolo } from '../domain/tipi';
 import type { VistaGiocatore } from '../shared/lega';
 import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { numero } from '../ui/formato';
-import { IconaCerca, IconaChiudi, IconaGiu } from '../ui/Icone';
+import { CampoRicerca, Selezione, semplice } from '../ui/filtri';
 import { useSchermoMedio } from '../ui/useSchermo';
 import { NOMI_RUOLI, RigheGiocatori, TabellaGiocatori } from './giocatori/elenco';
 import { SchedaGiocatore, useGiocatoreAperto } from './giocatori/SchedaGiocatore';
@@ -48,42 +48,6 @@ function haStato(g: VistaGiocatore, stato: FiltroStato): boolean {
   if (stato === 'tutti') return true;
   if (stato === 'in_prestito') return g.inPrestito;
   return g.stato === stato;
-}
-
-/** Testo confrontabile senza maiuscole né accenti. */
-function semplice(testo: string): string {
-  return testo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
-const SELECT =
-  'h-10 w-full min-w-0 appearance-none truncate rounded-full bg-superficie pr-9 pl-4 text-sm text-testo transition-colors hover:bg-rialzo';
-
-function Selezione({
-  etichetta,
-  valore,
-  onCambia,
-  opzioni,
-  className = '',
-}: {
-  etichetta: string;
-  valore: string;
-  onCambia: (valore: string) => void;
-  opzioni: [string, string][];
-  className?: string;
-}) {
-  return (
-    <label className={`relative block min-w-0 ${className}`}>
-      <span className="sr-only">{etichetta}</span>
-      <select value={valore} onChange={(e) => onCambia(e.target.value)} className={SELECT}>
-        {opzioni.map(([v, testo]) => (
-          <option key={v} value={v}>
-            {testo}
-          </option>
-        ))}
-      </select>
-      <IconaGiu className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-secondario" />
-    </label>
-  );
 }
 
 export function Giocatori() {
@@ -189,28 +153,13 @@ export function Giocatori() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
-        <label className="relative col-span-2 block md:col-span-1">
-          <span className="sr-only">Cerca un giocatore o una squadra di Serie A</span>
-          <IconaCerca className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-secondario" />
-          <input
-            type="search"
-            value={cerca}
-            onChange={(e) => imposta('q', e.target.value)}
-            placeholder="Cerca giocatore o squadra di Serie A"
-            enterKeyHint="search"
-            className="h-10 w-full rounded-full bg-superficie pr-10 pl-10 text-sm text-testo transition-colors outline-none hover:bg-rialzo focus-visible:outline-2 focus-visible:outline-testo [&::-webkit-search-cancel-button]:hidden"
-          />
-          {cerca && (
-            <button
-              type="button"
-              onClick={() => imposta('q', '')}
-              aria-label="Cancella la ricerca"
-              className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-secondario hover:text-testo"
-            >
-              <IconaChiudi className="size-4" />
-            </button>
-          )}
-        </label>
+        <CampoRicerca
+          etichetta="Cerca un giocatore o una squadra di Serie A"
+          valore={cerca}
+          onCambia={(v) => imposta('q', v)}
+          segnaposto="Cerca giocatore o squadra di Serie A"
+          className="col-span-2 md:col-span-1"
+        />
         <Selezione
           etichetta="Fantasquadra"
           valore={String(squadra || '')}

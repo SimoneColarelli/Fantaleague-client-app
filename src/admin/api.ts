@@ -1,12 +1,13 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ErroreApi, leggiJson } from '../dati/api';
 import { chiavi as chiaviPubbliche } from '../dati/query';
-import type { DatiAdminApi, EsitoScritturaApi, SessioneApi } from '../shared/admin';
+import type { DatiAdminApi, EsitoScritturaApi, OperazioniAdminApi, SessioneApi } from '../shared/admin';
 
 export const chiaviAdmin = {
   sessione: ['admin', 'sessione'] as const,
   dati: ['admin', 'dati'] as const,
   backupSalvati: ['admin', 'backup-salvati'] as const,
+  operazioni: ['admin', 'operazioni'] as const,
 };
 
 /** Le query dell'admin leggono sempre dal server e non si salvano in locale. */
@@ -26,6 +27,12 @@ export const querySessione = queryOptions({
 export const queryDatiAdmin = queryOptions({
   queryKey: chiaviAdmin.dati,
   queryFn: () => leggiJson<DatiAdminApi>('/api/admin/dati'),
+  ...sempreFresche,
+});
+
+export const queryOperazioniAdmin = queryOptions({
+  queryKey: chiaviAdmin.operazioni,
+  queryFn: () => leggiJson<OperazioniAdminApi>('/api/admin/operazioni'),
   ...sempreFresche,
 });
 

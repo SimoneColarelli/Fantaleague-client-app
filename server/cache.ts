@@ -8,11 +8,13 @@ export type TagCache = 'dati' | 'regolamento';
  * (a ogni modifica e a ogni deploy); il browser chiede sempre alla CDN.
  * Si usa solo per le risposte 200, mai per gli errori.
  */
-export function intestazioniCachePubblica(tag: TagCache): Record<string, string> {
+export function intestazioniCachePubblica(tag: TagCache, variaPer?: string): Record<string, string> {
   return {
     'Cache-Control': 'public, max-age=0, must-revalidate',
     'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=31536000',
     'Netlify-Cache-Tag': tag,
+    // Una copia in cache per ogni valore di questo parametro; gli altri si ignorano.
+    ...(variaPer ? { 'Netlify-Vary': `query=${variaPer}` } : {}),
   };
 }
 

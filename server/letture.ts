@@ -6,12 +6,17 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import * as s from '../db/schema';
 import { FASCE_PREDEFINITE } from '../src/domain/fasce';
 import { PARAMETRI_PREDEFINITI } from '../src/domain/tipi';
-import type {
-  DatiApi,
-  RegolamentoApi,
-  StatoContratto,
-  StoricoGiocatoreApi,
-  TipoOperazione,
+import {
+  MAX_RIGHE_RIASSUNTO,
+  type DatiApi,
+  type MovimentoFmApi,
+  type OperazioneApi,
+  type OperazioniApi,
+  type RegolamentoApi,
+  type RigaOperazioneApi,
+  type StatoContratto,
+  type StoricoGiocatoreApi,
+  type TipoOperazione,
 } from '../src/shared/api';
 import type { Db } from './db';
 
@@ -157,4 +162,120 @@ export async function leggiStorico(db: Db, giocatoreId: number): Promise<Storico
       clausoleDettagli: o.clausoleDettagli,
     })),
   };
+}
+
+type RigaOperazioneDb = typeof s.operazioni.$inferSelect;
+
+/**
+ * Operazioni con righe e movimenti FM. Senza `complete`, le operazioni con
+ * più di MAX_RIGHE_RIASSUNTO righe (aggiornamenti, asta) ne riportano solo
+ * il conteggio e i giocatori: le righe si leggono dal dettaglio.
+ */
+export async function costruisciOperazioni(
+  db: Db,
+  operazioni: RigaOperazioneDb[],
+  complete: boolean,
+): Promise<OperazioneApi[]> {
+  if (operazioni.length === 0) return [];
+  const ids = operazioni.map((o) => o.id);
+  const [righe, movimenti] = await Promise.all([
+    db
+      .select({ riga: s.righeOperazione, nome: s.giocatori.nome, ruolo: s.giocatori.ruolo })
+      .from(s.righeOperazione)
+      .leftJoin(s.giocatori, eq(s.giocatori.id, s.righeOperazione.giocatoreId))
+      .where(inArray(s.righeOperazione.operazioneId, ids))
+      .orderBy(asc(s.righeOperazione.id)),
+    db
+      .select({
+        operazioneId: s.movimentiFm.operazioneId,
+        fantasquadraId: s.movimentiFm.fantasquadraId,
+        importo: s.movimentiFm.importo,
+        causale: s.movimentiFm.causale,
+      })
+      .from(s.movimentiFm)
+      .where(inArray(s.movimentiFm.operazioneId, ids))
+      .orderBy(asc(s.movimentiFm.id)),
+  ]);
+
+  const righePerOperazione = new Map<number, RigaOperazioneApi[]>();
+  for (const { riga: r, nome, ruolo } of righe) {
+    const elenco = righePerOperazione.get(r.operazioneId) ?? [];
+    elenco.push({
+      giocatoreId: r.giocatoreId,
+      nome,
+      ruolo,
+      daFantasquadraId: r.daFantasquadraId,
+      aFantasquadraId: r.aFantasquadraId,
+      prima: (r.prima as StatoContratto | null) ?? null,
+      dopo: (r.dopo as StatoContratto | null) ?? null,
+      dettagli: (r.dettagli as Record<string, unknown> | null) ?? null,
+    });
+    righePerOperazione.set(r.operazioneId, elenco);
+  }
+  const movimentiPerOperazione = new Map<number, MovimentoFmApi[]>();
+  for (const { operazioneId, ...m } of movimenti) {
+    if (operazioneId === null) continue;
+    const elenco = movimentiPerOperazione.get(operazioneId) ?? [];
+    elenco.push(m);
+    movimentiPerOperazione.set(operazioneId, elenco);
+  }
+
+  return operazioni.map((o) => {
+    const righeOp = righePerOperazione.get(o.id) ?? [];
+    return {
+      id: o.id,
+      tipo: o.tipo as TipoOperazione,
+      data: o.data,
+      stagione: o.stagione,
+      fantasquadraAId: o.fantasquadraAId,
+      fantasquadraBId: o.fantasquadraBId,
+      fmImporto: o.fmImporto,
+      fmPagatoDa: o.fmPagatoDa,
+      clausoleDettagli: o.clausoleDettagli,
+      etichetta: o.etichetta,
+      righe: complete || righeOp.length <= MAX_RIGHE_RIASSUNTO ? righeOp : null,
+      numeroRighe: righeOp.length,
+      giocatoreIds: [...new Set(righeOp.flatMap((r) => (r.giocatoreId === null ? [] : [r.giocatoreId])))],
+      movimentiFm: movimentiPerOperazione.get(o.id) ?? [],
+    };
+  });
+}
+
+/** Stagione nel formato `2026-27`. */
+export function isStagioneValida(stagione: string): boolean {
+  const m = /^(\d{4})-(\d{2})$/.exec(stagione);
+  return !!m && (Number(m[1]) + 1) % 100 === Number(m[2]);
+}
+
+/**
+ * Operazioni di una stagione, dalla più recente per data. Senza stagione
+ * vale la più recente con operazioni: dipende dai dati, non dalla data di
+ * oggi, così la risposta in cache resta giusta.
+ */
+export async function leggiOperazioni(db: Db, stagione?: string): Promise<OperazioniApi> {
+  const stagioni = (
+    await db
+      .selectDistinct({ stagione: s.operazioni.stagione })
+      .from(s.operazioni)
+      .where(isNull(s.operazioni.annullataIl))
+      .orderBy(desc(s.operazioni.stagione))
+  ).map((r) => r.stagione);
+  const scelta = stagione ?? stagioni[0] ?? null;
+  const operazioni = scelta
+    ? await db
+        .select()
+        .from(s.operazioni)
+        .where(and(eq(s.operazioni.stagione, scelta), isNull(s.operazioni.annullataIl)))
+        .orderBy(desc(s.operazioni.data), desc(s.operazioni.id))
+    : [];
+  return { stagione: scelta, stagioni, operazioni: await costruisciOperazioni(db, operazioni, false) };
+}
+
+/** Dettaglio di un'operazione non annullata, con tutte le righe. */
+export async function leggiOperazione(db: Db, id: number): Promise<OperazioneApi | null> {
+  const operazioni = await db
+    .select()
+    .from(s.operazioni)
+    .where(and(eq(s.operazioni.id, id), isNull(s.operazioni.annullataIl)));
+  return (await costruisciOperazioni(db, operazioni, true))[0] ?? null;
 }

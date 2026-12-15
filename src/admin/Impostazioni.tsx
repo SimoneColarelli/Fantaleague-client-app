@@ -24,6 +24,7 @@ import {
 const SEZIONI = [
   ['parametri', 'Parametri'],
   ['fasce', 'Fasce'],
+  ['prolungamenti', 'Prolungamenti'],
   ['fantasquadre', 'Fantasquadre'],
   ['regolamento', 'Regolamento'],
   ['backup', 'Backup'],
@@ -32,7 +33,10 @@ const SEZIONI = [
 export function Impostazioni() {
   return (
     <div className="space-y-4">
-      <TitoloPagina titolo="Impostazioni" sottotitolo="Regole della lega, fantasquadre, regolamento e backup." />
+      <TitoloPagina
+        titolo="Impostazioni"
+        sottotitolo="Regole della lega, prolungamenti, fantasquadre, regolamento e backup."
+      />
       <nav
         aria-label="Sezioni delle impostazioni"
         className="senza-barra -mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0"
@@ -53,6 +57,7 @@ export function Impostazioni() {
             <ScorriAllaSezione />
             <ModuloParametri lega={lega} />
             <ModuloFasce lega={lega} />
+            <ModuloProlungamenti lega={lega} />
             <ModuloFantasquadre dati={dati} />
             <CaricaRegolamento versione={lega.versione} />
             <BackupERipristino versione={lega.versione} />
@@ -70,6 +75,65 @@ function ScorriAllaSezione() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [hash]);
   return null;
+}
+
+// ——— Prolungamenti (§5.6) ———
+
+function ModuloProlungamenti({ lega }: { lega: VistaLega }) {
+  const aperti = lega.giocatori.filter((g) => g.contratto.prolungabile && !g.contratto.prolungato).length;
+  const [conferma, setConferma] = useState(false);
+  const chiudi = useScrittura((parola: string) =>
+    inviaJson<EsitoScritturaApi & { contratti: number }>('POST', '/api/admin/prolungamenti/chiudi', {
+      versione: lega.versione,
+      conferma: parola,
+    }),
+  );
+
+  return (
+    <Sezione
+      id="prolungamenti"
+      titolo="Prolungamenti"
+      descrizione={
+        aperti > 0
+          ? `${aperti === 1 ? 'Un contratto si può' : `${aperti} contratti si possono`} ancora prolungare. Quando il periodo dei prolungamenti finisce, chiudilo qui.`
+          : 'Chiusi: nessun contratto aperto si può prolungare. I contratti acquistati da ora in poi nascono prolungabili.'
+      }
+      azioni={
+        aperti > 0 &&
+        !conferma && (
+          <Pulsante
+            tono="pericolo"
+            onClick={() => {
+              chiudi.reset();
+              setConferma(true);
+            }}
+          >
+            Chiudi prolungamenti
+          </Pulsante>
+        )
+      }
+    >
+      {(conferma || chiudi.error || chiudi.data) && (
+        <div className="space-y-3">
+          {conferma && (
+            <ConfermaParola
+              parola={PAROLA_CONFERMA}
+              descrizione="Nessuno dei contratti aperti si potrà più prolungare. È definitivo: non si può annullare."
+              testoPulsante="Chiudi i prolungamenti"
+              inCorso={chiudi.isPending}
+              onConferma={(parola) => chiudi.mutate(parola, { onSuccess: () => setConferma(false) })}
+              onAnnulla={() => setConferma(false)}
+            />
+          )}
+          <MessaggioErrore errore={chiudi.error} />
+          <MessaggioEsito
+            esito={chiudi.data}
+            testo={`Prolungamenti chiusi: ${chiudi.data?.contratti === 1 ? '1 contratto' : `${chiudi.data?.contratti} contratti`}.`}
+          />
+        </div>
+      )}
+    </Sezione>
+  );
 }
 
 // ——— Parametri ———

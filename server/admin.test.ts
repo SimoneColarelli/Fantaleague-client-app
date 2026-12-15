@@ -7,76 +7,21 @@ import { configAdmin, cookieSessione, LimiteTentativi, sessioneValida } from './
 import { creaApp } from './app';
 import type { Db } from './db';
 import { VERSIONE_CAMBIATA } from './scritture';
+import {
+  ADESSO,
+  chiama,
+  CONFIG,
+  creaAppProva,
+  dati,
+  esito,
+  PASSWORD,
+  scrivi,
+  sessione,
+  type App,
+} from './test/admin';
 import { dbConDatiReali } from './test/dbDiProva';
 
-const PASSWORD = 'password-di-prova-lunga';
-const CONFIG = configAdmin(PASSWORD, 's'.repeat(40))!;
-const ORIGINE = 'http://localhost';
-/** 15/12/2026 alle 11 in Italia. */
-const ADESSO = new Date('2026-12-15T10:00:00Z');
-
-type App = ReturnType<typeof creaApp>;
-
 const dbMigrato = () => dbConDatiReali();
-
-function creaAppProva(db: Db | null, extra: { svuotaCache?: (tag: string[]) => Promise<void> } = {}) {
-  return creaApp({
-    db,
-    admin: {
-      config: CONFIG,
-      adesso: () => ADESSO,
-      attendi: async () => {},
-      limite: new LimiteTentativi(),
-      ...extra,
-    },
-  });
-}
-
-interface OpzioniChiamata {
-  corpo?: unknown;
-  cookie?: string;
-  origine?: string | null;
-}
-
-function chiama(app: App, metodo: string, percorso: string, opzioni: OpzioniChiamata = {}) {
-  const headers = new Headers();
-  if (opzioni.corpo !== undefined) headers.set('Content-Type', 'application/json');
-  if (opzioni.cookie) headers.set('Cookie', opzioni.cookie);
-  const origine = opzioni.origine === undefined ? ORIGINE : opzioni.origine;
-  if (origine) headers.set('Origin', origine);
-  return app.fetch(
-    new Request(`http://localhost${percorso}`, {
-      method: metodo,
-      headers,
-      body: opzioni.corpo === undefined ? undefined : JSON.stringify(opzioni.corpo),
-    }),
-  );
-}
-
-/** Cookie valido adesso (la sessione la controlla l'orologio vero). */
-const sessione = () => cookieSessione(CONFIG).split(';')[0]!;
-
-async function dati(app: App): Promise<DatiAdminApi> {
-  const risposta = await chiama(app, 'GET', '/api/admin/dati', {
-    cookie: sessione(),
-  });
-  expect(risposta.status).toBe(200);
-  return risposta.json();
-}
-
-async function scrivi(app: App, metodo: string, percorso: string, corpo: Record<string, unknown>) {
-  const { versione } = await dati(app);
-  return chiama(app, metodo, percorso, {
-    cookie: sessione(),
-    corpo: { versione, ...corpo },
-  });
-}
-
-async function esito(risposta: Response, stato = 200) {
-  const corpo = await risposta.json();
-  expect(risposta.status, JSON.stringify(corpo)).toBe(stato);
-  return corpo;
-}
 
 describe('admin: accesso', () => {
   const app = creaAppProva(null);

@@ -8,6 +8,7 @@ import {
   type DataIso,
   type Esito,
   type MovimentoFm,
+  type PrestitoAperto,
   type Squadra,
 } from './tipi';
 
@@ -107,4 +108,32 @@ export function calcolaScambioPrestiti(input: InputScambioPrestiti): Esito<Risul
 /** Prestiti aperti con la data di fine passata: vanno chiusi con motivo "scadenza". */
 export function prestitiScaduti<T extends { dataFine: DataIso }>(prestiti: readonly T[], oggi: DataIso): T[] {
   return prestiti.filter((p) => p.dataFine < oggi);
+}
+
+export interface InputFinePrestito {
+  nome: string;
+  prestito: PrestitoAperto;
+  /** Giorno in cui il giocatore torna alla squadra proprietaria. */
+  data: DataIso;
+  oggi: DataIso;
+}
+
+/**
+ * Fine anticipata di un prestito (§5.7): l'admin la registra in qualsiasi
+ * momento mentre il prestito è in corso. Il giocatore torna alla squadra
+ * proprietaria come non convocato.
+ */
+export function verificaFinePrestito({ nome, prestito, data, oggi }: InputFinePrestito): string[] {
+  const errori = verificaDataOperazione(data, oggi);
+  if (prestito.dataFine < oggi) {
+    errori.push(`Il prestito di ${nome} è già finito il ${formattaData(prestito.dataFine)}.`);
+  } else if (isDataValida(data)) {
+    if (data < prestito.dataInizio) {
+      errori.push(`Il prestito di ${nome} è iniziato il ${formattaData(prestito.dataInizio)}: non può finire prima.`);
+    }
+    if (data > prestito.dataFine) {
+      errori.push(`Il prestito di ${nome} finisce già il ${formattaData(prestito.dataFine)}.`);
+    }
+  }
+  return errori;
 }
