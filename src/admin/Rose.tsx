@@ -12,6 +12,7 @@ import { IconaAttenzione, IconaGiu } from '../ui/Icone';
 import { inviaJson, useScrittura } from './api';
 import { ConDatiAdmin } from './comuni';
 import { Interruttore, MessaggioErrore, MessaggioEsito, Pulsante } from './componenti';
+import { centraInFila } from '../ui/scroll';
 
 type Modifica = { convocato?: boolean; inSerieA?: boolean };
 type Modifiche = Map<number, Modifica>;
@@ -193,7 +194,7 @@ function SchedeSquadreAdmin({
 }) {
   const scelta = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    scelta.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    centraInFila(scelta.current);
   }, [sceltaId]);
 
   return (

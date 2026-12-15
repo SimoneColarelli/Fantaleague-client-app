@@ -11,6 +11,7 @@ import {
   IconaSquadre,
   Marchio,
 } from './Icone';
+import { PosizioneScroll } from './scroll';
 
 const VOCI = [
   { a: '/', etichetta: 'Fantasquadre', Icona: IconaSquadre },
@@ -40,6 +41,7 @@ function Contesto({ aCapo = false }: { aCapo?: boolean }) {
 export function Layout() {
   return (
     <div className="min-h-dvh lg:pl-[232px]">
+      <PosizioneScroll />
       {/* Telefono e tablet: barra in alto e navigazione in basso. */}
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4 md:px-6">

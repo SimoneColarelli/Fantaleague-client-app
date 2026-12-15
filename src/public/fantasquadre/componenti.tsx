@@ -5,13 +5,14 @@ import type { Parametri, Ruolo } from '../../domain/tipi';
 import type { VistaGiocatore, VistaSquadra } from '../../shared/lega';
 import { decimale, numero, percentualeConSegno } from '../../ui/formato';
 import { IconaAttenzione } from '../../ui/Icone';
+import { centraInFila } from '../../ui/scroll';
 
 /** Selettore delle squadre: schede che scorrono di lato sul telefono. */
 export function SchedeSquadre({ squadre, sceltaId }: { squadre: VistaSquadra[]; sceltaId: number }) {
   const scelta = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    scelta.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    centraInFila(scelta.current);
   }, [sceltaId]);
 
   return (

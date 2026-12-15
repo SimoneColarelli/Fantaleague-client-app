@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { BloccoErrore } from '../ui/comuni';
+import { PosizioneScroll } from '../ui/scroll';
 import {
   IconaCasa,
   IconaEsci,
@@ -108,6 +109,7 @@ function LayoutAdmin() {
 
   return (
     <div className="min-h-dvh lg:pl-[232px]">
+      <PosizioneScroll />
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4 md:px-6">
           <Link to="/admin" className="flex min-w-0 items-center gap-2.5">

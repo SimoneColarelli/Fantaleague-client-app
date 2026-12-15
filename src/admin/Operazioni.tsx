@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigationType, useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import type {
   AnteprimaMovimentoFmApi,
@@ -24,6 +24,7 @@ import {
   ModuloScambio,
   ModuloSvincolo,
 } from './moduliOperazioni';
+import { centraInFila } from '../ui/scroll';
 
 /** Tipi di operazione da registrare, nel parametro `nuova` dell'indirizzo. */
 const TIPI = [
@@ -63,6 +64,19 @@ export function Operazioni() {
 
   const scegli = (id: TipoNuova) => setParams(id === nuova?.id ? {} : { nuova: id }, { replace: true });
 
+  // Arrivando da un link (per esempio dalla pagina Rose) il modulo parte dall'alto.
+  const tipoNavigazione = useNavigationType();
+  const arrivoConModulo = useRef(tipoNavigazione === 'PUSH' && nuova !== undefined);
+  useEffect(() => {
+    if (arrivoConModulo.current) window.scrollTo(0, 0);
+  }, []);
+
+  // Il tipo scelto resta visibile nella fila delle schede, anche sul telefono.
+  const sceltoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    centraInFila(sceltoRef.current);
+  }, [nuova?.id]);
+
   return (
     <div className="space-y-4">
       <TitoloPagina titolo="Operazioni" sottotitolo="Ogni operazione mostra un'anteprima prima di essere registrata." />
@@ -77,6 +91,7 @@ export function Operazioni() {
           return (
             <button
               key={t.id}
+              ref={scelto ? sceltoRef : undefined}
               type="button"
               aria-pressed={scelto}
               onClick={() => scegli(t.id)}
