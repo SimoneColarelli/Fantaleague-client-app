@@ -55,16 +55,17 @@ Dall'alto in basso, sul telefono:
 │ ┌─────────────────────────────────┐ │
 │ │ Zarro Team                    ⌄ │ │  selettore della fantasquadra
 │ └─────────────────────────────────┘ │
-│ Zarro Team  ✓ Rosa in regola    2/2 │  nome, esito, cambi
-│                              cambi  │
+│ Zarro Team ✓ Rosa in reg. 2/2 cambi │  nome, esito, cambi
+│                         disponibili │
 │ ┌──────────┬───────────┬──────────┐ │
-│ │    6     │    994    │   1000   │ │  barra dei valori
-│ │   FM     │ Valore r. │ Patrim.  │ │
+│ │   6 fm   │  994 fm   │ 1000 fm  │ │  barra dei valori
+│ │ Crediti  │ Valore r. │ Patrim.  │ │
 │ └──────────┴───────────┴──────────┘ │
 │ Rosa e convocati              35/35 │
 │ ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯ │  una sola fila, senza ruoli
 │ ■ 30 convocati  ■ 5 non conv.  □ 0  │
 │                                     │
+│ Convocati 30                        │  poi «Non convocati»
 │ Giocatore          Scad.  Dq Valore │  intestazione delle colonne
 │ Thuram             2030   +3   210  │
 │ Inter                               │
@@ -79,13 +80,17 @@ Dall'alto in basso, sul telefono:
 - **Sotto il nome non c'è più la frase sulla rosa.** L'esito diventa un'etichetta accanto al nome:
   - ✓ verde «Rosa in regola»;
   - ⚠ gialla «Rosa in eccesso» se i giocatori in rosa superano il massimo, oggi 35. Il limite si prende dai parametri, così segue un eventuale cambio.
-- **Cambi dei convocati a destra, sulla riga del nome,** ben visibili: «2/2», «1/2» o «0/2» con «cambi» sotto. Durante il mercato mostra «∞». Su due righe ci sta anche con il nome più lungo («Real Marcuccio») e l'etichetta.
-- **FM, valore rosa e patrimonio** vanno nella barra come in Leghe 1.
+- **Cambi dei convocati a destra, sulla riga del nome,** ben visibili: «2/2», «1/2» o «0/2» con «cambi disponibili» a destra del numero (sul telefono su due righe corte). Durante il mercato mostra «∞». Sul telefono, con i nomi più lunghi, l'etichetta dell'esito va sotto il nome.
+- **Crediti, valore rosa e patrimonio** vanno nella barra come in Leghe 1, con l'unità «fm» accanto a ogni numero. (Modifica del 16/12/2026: «FM» è diventato «Crediti».)
 - **Rosa e convocati.** Resta la grafica a caselle, in una sola fila senza la divisione per ruolo:
   - prima i convocati in blu, poi i non convocati in grigio, poi i posti liberi tratteggiati;
   - restano il conteggio «35/35» e la legenda;
   - spariscono cambi dei convocati, portieri, limiti della rosa e limiti dei convocati.
-- **Lista dei giocatori di proprietà,** cioè con un contratto con la squadra: compresi quelli fuori dalla Serie A e quelli prestati ad altre squadre. Non è più divisa per ruolo.
+- **Lista divisa in «Convocati» e «Non convocati»** (modifica del 16/12/2026), non più per ruolo:
+  - ci sono i giocatori di proprietà, cioè con un contratto con la squadra, e quelli presi in prestito da altre squadre;
+  - fra i non convocati ci sono anche quelli fuori dalla Serie A e quelli prestati ad altre squadre;
+  - i conteggi dei due titoli tornano con quelli della rosa a caselle;
+  - un solo ordinamento vale per entrambe le liste.
 - **Righe come nella lista di Fantacalcio.it, senza foto.** A sinistra il nome, sotto la squadra di Serie A, sotto i ruoli Mantra. A destra tre colonne:
   - scadenza;
   - dq;
@@ -94,7 +99,7 @@ Dall'alto in basso, sul telefono:
 
 **Le mie proposte per quello che le indicazioni non dicono:**
 
-- **Stato del giocatore nella riga:** una piccola etichetta dopo la squadra di Serie A. Le etichette sono «Non convocato», «Fuori Serie A» e «In prestito a Bayern Muten». Un convocato non ha etichetta.
+- **Etichette solo per i prestiti,** accanto al nome (modifica del 16/12/2026): «In prestito a Bayern Muten» per chi è prestato, «In prestito da Zarro Team» per chi è preso in prestito. Se accanto al nome non c'è posto, l'etichetta va a capo sotto il nome. Chi è fuori dalla Serie A non ha etichetta: lo dice la riga della squadra («Milan · Fuori Serie A»).
 - **Ordine della lista:**
   - di base, per ruolo Mantra (Por, Dc, Dd, Ds, B, E, M, C, T, W, A, Pc, guardando il primo ruolo), poi per valore;
   - toccando Scad., Dq o Valore si ordina per quella colonna, con la freccia come nel riferimento.
@@ -166,6 +171,7 @@ Per ognuno c'è una proposta. L'utente le ha accettate tutte il 16/12/2026.
 
 1. **Giocatori presi in prestito da altre squadre.** Sono nella rosa e nei convocati, ma non sono di proprietà, quindi non entrano nella lista.
    *Proposta:* una sezione corta «In prestito da altre squadre» sotto la lista, con le stesse righe e la squadra proprietaria.
+   *Superata il 16/12/2026:* con la lista divisa in convocati e non convocati, stanno nella loro parte con l'etichetta «In prestito da …».
 2. **Altri problemi della rosa** oltre all'eccesso: rosa sotto il minimo, convocati fuori dai limiti, pochi portieri.
    *Proposta:* stessa etichetta gialla con un testo corto per il primo problema («Rosa incompleta», «Convocati da sistemare», «Pochi portieri»). Toccandola si legge l'avviso completo.
 3. **Etichetta durante il mercato.** Le regole della rosa valgono solo a mercato chiuso.

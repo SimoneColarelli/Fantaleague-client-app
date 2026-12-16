@@ -67,17 +67,18 @@ export function Intestazione({
           )}
         </div>
         <p
-          className="flex-none text-right"
+          className="flex flex-none items-center gap-1"
           aria-label={
             mercatoAperto
               ? 'Cambi dei convocati illimitati: mercato aperto'
               : `${liberi} cambi dei convocati disponibili su ${max}`
           }
         >
-          <span aria-hidden="true" className="num block text-2xl leading-7 font-bold">
+          <span aria-hidden="true" className="num text-2xl leading-7 font-bold">
             {mercatoAperto ? '∞' : `${liberi}/${max}`}
           </span>
-          <span aria-hidden="true" className="block w-14 text-[11px] leading-tight text-tenue">
+          {/* Sul telefono va su due righe corte, per lasciare spazio a nome ed esito. */}
+          <span aria-hidden="true" className="w-min text-[11px] leading-tight text-tenue sm:w-auto sm:text-sm">
             cambi disponibili
           </span>
         </p>
@@ -104,22 +105,32 @@ function Scostamento({ valore }: { valore: number }) {
   );
 }
 
-/** FM, valore rosa e patrimonio, con lo scostamento dalla media di lega (§5.15). */
+/** Un importo in grande con l'unità di misura accanto, più piccola. */
+function InFm({ valore }: { valore: number }) {
+  return (
+    <>
+      {numero(valore)}
+      <span className="ml-1 text-sm font-semibold text-tenue">fm</span>
+    </>
+  );
+}
+
+/** Crediti, valore rosa e patrimonio, con lo scostamento dalla media di lega (§5.15). */
 export function BarraValori({ vista }: { vista: VistaSquadra }) {
   const { valori, scostamenti } = vista;
   return (
     <BarraNumeri
-      etichetta="FM e valori"
+      etichetta="Crediti e valori"
       voci={[
-        { etichetta: 'FM', valore: numero(valori.fm), nota: <Scostamento valore={scostamenti.fm} /> },
+        { etichetta: 'Crediti', valore: <InFm valore={valori.fm} />, nota: <Scostamento valore={scostamenti.fm} /> },
         {
           etichetta: 'Valore rosa',
-          valore: numero(valori.valoreRosa),
+          valore: <InFm valore={valori.valoreRosa} />,
           nota: <Scostamento valore={scostamenti.valoreRosa} />,
         },
         {
           etichetta: 'Patrimonio',
-          valore: numero(valori.patrimonio),
+          valore: <InFm valore={valori.patrimonio} />,
           nota: <Scostamento valore={scostamenti.patrimonio} />,
         },
       ]}

@@ -3,7 +3,7 @@ import type { VistaGiocatore, VistaLega } from '../../shared/lega';
 import { conSegno, data, numero } from '../../ui/formato';
 import { posizioneMantra, RuoliMantra } from '../../ui/RuoliMantra';
 
-type Ordine = 'ruolo' | 'scadenza' | 'dq' | 'valore';
+export type Ordine = 'ruolo' | 'scadenza' | 'dq' | 'valore';
 
 type Confronto = (a: VistaGiocatore, b: VistaGiocatore) => number;
 
@@ -24,23 +24,13 @@ const per: Record<Ordine, Confronto> = {
 const GRIGLIA =
   'grid grid-cols-[minmax(0,1fr)_40px_36px_48px] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_56px_96px_56px_48px_64px] md:gap-x-4';
 
-/** Etichetta di stato accanto ai ruoli: si accorcia se non c'è spazio. */
-function Etichetta({ tono, children }: { tono: 'neutro' | 'avviso'; children: string }) {
-  const colori = tono === 'avviso' ? 'bg-avviso-fondo text-avviso' : 'bg-rialzo text-secondario';
-  return (
-    <span className={`h-5 min-w-0 truncate rounded-full px-2 text-[11px] leading-5 font-medium ${colori}`}>
-      {children}
-    </span>
-  );
-}
-
-/** Lo stato da segnalare in una riga; nessuno per un convocato della squadra. */
-function stato(g: VistaGiocatore, lega: VistaLega, squadraId: number | undefined): string {
+/** Il prestito da segnalare accanto al nome: le etichette servono solo a questo. */
+function prestito(g: VistaGiocatore, lega: VistaLega, squadraId: number | undefined): string {
   const c = g.contratto;
-  if (g.stato === 'fuori_serie_a') return 'Fuori Serie A';
-  if (squadraId !== undefined && c.fantasquadraId !== squadraId) return `Di ${lega.nomi.get(c.fantasquadraId)}`;
+  if (squadraId !== undefined && c.fantasquadraId !== squadraId) {
+    return `In prestito da ${lega.nomi.get(c.fantasquadraId)}`;
+  }
   if (g.inPrestito) return `In prestito a ${lega.nomi.get(g.listaId)}`;
-  if (g.stato === 'non_convocato') return 'Non convocato';
   return '';
 }
 
@@ -84,6 +74,8 @@ export function ListaGiocatori({
   squadraId,
   etichetta,
   onApri,
+  ordine: ordineEsterno,
+  onOrdina,
 }: {
   voci: VistaGiocatore[];
   lega: VistaLega;
@@ -92,8 +84,13 @@ export function ListaGiocatori({
   /** Nome della lista per gli screen reader. */
   etichetta: string;
   onApri: (giocatoreId: number) => void;
+  /** Ordine condiviso fra più liste della stessa pagina; senza, la lista ha il suo. */
+  ordine?: Ordine;
+  onOrdina?: (o: Ordine) => void;
 }) {
-  const [ordine, setOrdine] = useState<Ordine>('ruolo');
+  const [ordineInterno, setOrdineInterno] = useState<Ordine>('ruolo');
+  const ordine = ordineEsterno ?? ordineInterno;
+  const setOrdine = onOrdina ?? setOrdineInterno;
   const ordinati = useMemo(() => [...voci].sort(per[ordine]), [voci, ordine]);
 
   return (
@@ -121,7 +118,7 @@ export function ListaGiocatori({
       <ul aria-label={etichetta}>
         {ordinati.map((g) => {
           const c = g.contratto;
-          const nota = stato(g, lega, squadraId);
+          const nota = prestito(g, lega, squadraId);
           const fantasquadra = squadraId === undefined ? lega.nomi.get(c.fantasquadraId) : null;
           return (
             <li key={c.id} className="border-b border-linea">
@@ -131,15 +128,21 @@ export function ListaGiocatori({
                 className={`${GRIGLIA} w-full px-4 py-3 text-left transition-colors hover:bg-superficie active:bg-rialzo md:px-3`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[17px] leading-6 font-semibold">{c.giocatore.nome}</span>
+                  {/* Se l'etichetta non sta accanto al nome, va a capo sotto. */}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="max-w-full truncate text-[17px] leading-6 font-semibold">{c.giocatore.nome}</span>
+                    {nota && (
+                      <span className="h-5 max-w-full truncate rounded-full bg-rialzo px-2 text-[11px] leading-5 font-medium text-secondario">
+                        {nota}
+                      </span>
+                    )}
+                  </span>
                   <span className="mt-0.5 block truncate text-sm text-tenue">
                     {c.giocatore.squadraSerieA}
                     {fantasquadra && ` · ${fantasquadra}`}
+                    {g.stato === 'fuori_serie_a' && <span className="text-avviso"> · Fuori Serie A</span>}
                   </span>
-                  <span className="mt-1.5 flex min-w-0 items-center gap-2">
-                    <RuoliMantra giocatore={c.giocatore} className="flex-none" />
-                    {nota && <Etichetta tono={g.stato === 'fuori_serie_a' ? 'avviso' : 'neutro'}>{nota}</Etichetta>}
-                  </span>
+                  <RuoliMantra giocatore={c.giocatore} className="mt-1.5" />
                 </span>
                 <span className="num hidden text-right text-secondario md:block">{numero(c.quotazione)}</span>
                 <span className="num hidden text-right text-sm text-secondario md:block">

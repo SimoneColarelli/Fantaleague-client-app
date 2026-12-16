@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { useLega } from '../dati/useLega';
 import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { Selettore } from '../ui/Selettore';
-import { ListaGiocatori } from './giocatori/ListaGiocatori';
+import { ListaGiocatori, type Ordine } from './giocatori/ListaGiocatori';
 import { SchedaGiocatore, useGiocatoreAperto } from './giocatori/SchedaGiocatore';
 import { BarraValori, Intestazione, Palmares, RosaInCaselle } from './fantasquadre/componenti';
 
@@ -23,6 +23,7 @@ export function Fantasquadre() {
   const [params] = useSearchParams();
   const naviga = useNavigate();
   const giocatore = useGiocatoreAperto();
+  const [ordine, setOrdine] = useState<Ordine>('ruolo');
 
   const richiesta = Number(params.get('squadra')) || squadraRicordata();
   const vista = lega?.squadre.find((q) => q.squadra.id === richiesta) ?? lega?.squadre[0];
@@ -53,9 +54,16 @@ export function Fantasquadre() {
   }
 
   const id = vista.squadra.id;
-  // Di proprietà: i giocatori con un contratto della squadra, anche fuori dalla Serie A o prestati.
-  const diProprieta = [...vista.lista.filter((g) => g.contratto.fantasquadraId === id), ...vista.prestatiAltrove];
-  const presiInPrestito = vista.lista.filter((g) => g.contratto.fantasquadraId !== id);
+  // La lista della squadra (i suoi giocatori e quelli presi in prestito) divisa per convocazione;
+  // fra i non convocati anche quelli fuori dalla Serie A e quelli prestati ad altre squadre.
+  const gruppi = [
+    { chiave: 'convocati', titolo: 'Convocati', voci: vista.lista.filter((g) => g.stato === 'convocato') },
+    {
+      chiave: 'non-convocati',
+      titolo: 'Non convocati',
+      voci: [...vista.lista.filter((g) => g.stato !== 'convocato'), ...vista.prestatiAltrove],
+    },
+  ].filter((gruppo) => gruppo.voci.length > 0);
 
   return (
     <div>
@@ -76,33 +84,22 @@ export function Fantasquadre() {
         <RosaInCaselle vista={vista} parametri={lega.parametri} />
       </div>
 
-      <section aria-labelledby="titolo-giocatori" className="mt-8">
-        <h2 id="titolo-giocatori" className="mb-1 text-lg font-semibold">
-          Giocatori di proprietà <span className="num font-normal text-tenue">{diProprieta.length}</span>
-        </h2>
-        <ListaGiocatori
-          voci={diProprieta}
-          lega={lega}
-          squadraId={id}
-          etichetta={`Giocatori di proprietà di ${vista.squadra.nome}`}
-          onApri={giocatore.apri}
-        />
-      </section>
-
-      {presiInPrestito.length > 0 && (
-        <section aria-labelledby="titolo-prestiti" className="mt-8">
-          <h2 id="titolo-prestiti" className="mb-1 text-lg font-semibold">
-            In prestito da altre squadre <span className="num font-normal text-tenue">{presiInPrestito.length}</span>
+      {gruppi.map((gruppo) => (
+        <section key={gruppo.chiave} aria-labelledby={`titolo-${gruppo.chiave}`} className="mt-8">
+          <h2 id={`titolo-${gruppo.chiave}`} className="mb-1 text-lg font-semibold">
+            {gruppo.titolo} <span className="num font-normal text-tenue">{gruppo.voci.length}</span>
           </h2>
           <ListaGiocatori
-            voci={presiInPrestito}
+            voci={gruppo.voci}
             lega={lega}
             squadraId={id}
-            etichetta={`Giocatori in prestito a ${vista.squadra.nome}`}
+            etichetta={`${gruppo.titolo} di ${vista.squadra.nome}`}
             onApri={giocatore.apri}
+            ordine={ordine}
+            onOrdina={setOrdine}
           />
         </section>
-      )}
+      ))}
 
       <div className="mt-8">
         <Palmares vista={vista} />
