@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import type {
@@ -9,13 +9,15 @@ import type {
   RichiestaAnnullamento,
   RichiestaMovimentoFm,
 } from '../shared/admin';
+import type { TipoOperazione } from '../shared/api';
 import type { VistaLega } from '../shared/lega';
-import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
+import { Barra, BloccoErrore } from '../ui/comuni';
 import { numero } from '../ui/formato';
-import { IconaGiu } from '../ui/Icone';
-import { CardOperazione } from '../ui/operazioni';
+import { IconaMeno, IconaPiu } from '../ui/Icone';
+import { CardOperazione, isAggiornamento } from '../ui/operazioni';
+import { Selettore } from '../ui/Selettore';
 import { inviaJson, queryOperazioniAdmin, useScrittura } from './api';
-import { ModuloAggiornamento } from './Aggiornamento';
+import { AZIONE_DEL_TIPO, AZIONI, Bolla } from './azioni';
 import { ConDatiAdmin } from './comuni';
 import { Avvisi, Campo, CLASSE_CAMPO, MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
 import {
@@ -25,7 +27,6 @@ import {
   ModuloScambio,
   ModuloSvincolo,
 } from './moduliOperazioni';
-import { centraInFila } from '../ui/scroll';
 
 /** Tipi di operazione da registrare, nel parametro `nuova` dell'indirizzo. */
 const TIPI = [
@@ -55,17 +56,14 @@ const TIPI = [
     titolo: 'Movimento FM',
     descrizione: "Premi, multe e correzioni. È l'unica operazione che può portare gli FM sotto zero.",
   },
-  {
-    id: 'aggiornamento',
-    etichetta: 'Aggiornamento',
-    titolo: 'Aggiornamento dal listone',
-    descrizione:
-      'Carica il listone di Fantacalcio.it (file 1). Ogni tipo aggiorna anche ruoli, nome e squadra di Serie A; l’anteprima elenca ogni giocatore che cambia e segnala i cambi di ruolo. Prima di registrarlo si salva un backup.',
-  },
 ] as const;
 type TipoNuova = (typeof TIPI)[number]['id'];
 
-export function Operazioni() {
+/** Le operazioni della scheda: tutte tranne aggiornamenti e asta, che hanno la loro. */
+const DELLA_SCHEDA = (tipo: TipoOperazione) => !isAggiornamento(tipo) && tipo !== 'asta';
+
+/** Scheda Operazioni del Mercato: il tipo da registrare, il suo modulo e le ultime operazioni. */
+export function SchedaOperazioni() {
   const [params, setParams] = useSearchParams();
   const nuova = TIPI.find((t) => t.id === params.get('nuova'));
   const numeroParametro = (nome: string) => Number(params.get(nome)) || undefined;
@@ -79,37 +77,25 @@ export function Operazioni() {
     if (arrivoConModulo.current) window.scrollTo(0, 0);
   }, []);
 
-  // Il tipo scelto resta visibile nella fila delle schede, anche sul telefono.
-  const sceltoRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    centraInFila(sceltoRef.current);
-  }, [nuova?.id]);
-
   return (
     <div className="space-y-4">
-      <TitoloPagina titolo="Operazioni" sottotitolo="Ogni operazione mostra un'anteprima prima di essere registrata." />
-
-      <div
-        role="group"
-        aria-label="Nuova operazione"
-        className="senza-barra -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
-      >
+      <div role="group" aria-label="Nuova operazione" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {TIPI.map((t) => {
           const scelto = t.id === nuova?.id;
           return (
             <button
               key={t.id}
-              ref={scelto ? sceltoRef : undefined}
               type="button"
               aria-pressed={scelto}
               onClick={() => scegli(t.id)}
-              className={`h-9 flex-none rounded-full px-4 text-sm whitespace-nowrap transition-colors ${
+              className={`flex flex-col items-center gap-2 rounded-2xl px-1 pt-3 pb-2.5 text-center transition-colors ${
                 scelto
-                  ? 'bg-attivo font-medium text-testo ring-[1.5px] ring-testo ring-inset'
-                  : 'bg-superficie text-secondario hover:bg-rialzo'
+                  ? `bg-rialzo ring-2 ${AZIONI[t.id].anello} ring-inset`
+                  : 'bg-superficie hover:bg-rialzo active:bg-attivo'
               }`}
             >
-              {t.etichetta}
+              <Bolla azione={t.id} />
+              <span className="text-[13px] leading-4 font-semibold">{t.etichetta}</span>
             </button>
           );
         })}
@@ -119,7 +105,12 @@ export function Operazioni() {
         {(lega) => (
           <>
             {nuova && (
-              <Sezione id="nuova" titolo={nuova.titolo} descrizione={nuova.descrizione ?? undefined}>
+              <Sezione
+                id="nuova"
+                icona={<Bolla azione={nuova.id} />}
+                titolo={nuova.titolo}
+                descrizione={nuova.descrizione ?? undefined}
+              >
                 {/* La chiave azzera il modulo quando cambiano i dati di partenza. */}
                 <ModuloNuova
                   key={`${nuova.id}-${params.toString()}`}
@@ -131,7 +122,12 @@ export function Operazioni() {
                 />
               </Sezione>
             )}
-            <UltimeOperazioni lega={lega} />
+            <UltimeOperazioni
+              lega={lega}
+              titolo="Ultime operazioni"
+              filtro={DELLA_SCHEDA}
+              vuoto="Nessuna operazione registrata."
+            />
           </>
         )}
       </ConDatiAdmin>
@@ -165,13 +161,25 @@ function ModuloNuova({
       return <ModuloFinePrestito lega={lega} prestitoIniziale={prestito} />;
     case 'movimento-fm':
       return <MovimentoFm lega={lega} />;
-    case 'aggiornamento':
-      return <ModuloAggiornamento lega={lega} />;
   }
 }
 
-/** Ultime operazioni registrate; solo la più recente si può annullare (§5.14). */
-function UltimeOperazioni({ lega }: { lega: VistaLega }) {
+/**
+ * Ultime operazioni registrate dei tipi della scheda, con l'icona colorata del
+ * tipo. Si annulla solo la più recente in assoluto (§5.14): se è di un'altra
+ * scheda, qui non compare «Annulla».
+ */
+export function UltimeOperazioni({
+  lega,
+  titolo,
+  filtro,
+  vuoto,
+}: {
+  lega: VistaLega;
+  titolo: string;
+  filtro: (tipo: TipoOperazione) => boolean;
+  vuoto: string;
+}) {
   const query = useQuery(queryOperazioniAdmin);
   const [conferma, setConferma] = useState<number | null>(null);
   const annulla = useScrittura((r: RichiestaAnnullamento) =>
@@ -180,10 +188,11 @@ function UltimeOperazioni({ lega }: { lega: VistaLega }) {
 
   let corpo;
   if (query.data) {
-    const { operazioni, annullabile } = query.data;
+    const { annullabile } = query.data;
+    const operazioni = query.data.operazioni.filter((op) => filtro(op.tipo));
     corpo =
       operazioni.length === 0 ? (
-        <p className="text-sm text-secondario">Nessuna operazione registrata.</p>
+        <p className="text-sm text-secondario">{vuoto}</p>
       ) : (
         <ul className="space-y-3">
           {operazioni.map((op) => {
@@ -193,6 +202,7 @@ function UltimeOperazioni({ lega }: { lega: VistaLega }) {
                 <CardOperazione
                   op={op}
                   nomi={lega.nomi}
+                  icona={<Bolla azione={AZIONE_DEL_TIPO[op.tipo]} piccola />}
                   rialzata
                   piede={
                     ultima &&
@@ -260,11 +270,7 @@ function UltimeOperazioni({ lega }: { lega: VistaLega }) {
   }
 
   return (
-    <Sezione
-      id="ultime"
-      titolo="Ultime operazioni"
-      descrizione="Dalla più recente. Si annulla solo l'ultima, un passo alla volta."
-    >
+    <Sezione id="ultime" titolo={titolo} descrizione="Dalla più recente. Si annulla solo l'ultima registrata.">
       <div className="space-y-3">
         <MessaggioErrore errore={annulla.error} />
         <MessaggioEsito esito={annulla.data} testo="Operazione annullata." />
@@ -274,21 +280,27 @@ function UltimeOperazioni({ lega }: { lega: VistaLega }) {
   );
 }
 
-type Verso = 'accredito' | 'addebito';
+/** Importo con il segno: solo cifre e un meno davanti. */
+const pulisciImporto = (v: string) => v.replace(/[^\d-]/g, '').replace(/(?!^)-/g, '');
 
+/**
+ * Movimento FM con la riga di Leghe: la squadra con i suoi FM a destra, sotto
+ * l'importo con − e +. Il segno dice se è un addebito o un accredito.
+ */
 function MovimentoFm({ lega }: { lega: VistaLega }) {
   const [squadraId, setSquadraId] = useState(String(lega.squadre[0]?.squadra.id ?? ''));
-  const [verso, setVerso] = useState<Verso>('addebito');
   const [importo, setImporto] = useState('');
   const [etichetta, setEtichetta] = useState('');
   const [data, setData] = useState(lega.oggi);
+  const idImporto = useId();
 
   const valore = Number(importo);
-  const valido = Number.isInteger(valore) && valore > 0 && etichetta.trim() !== '' && squadraId !== '' && data !== '';
+  const squadra = lega.squadre.find((s) => String(s.squadra.id) === squadraId)?.squadra;
+  const valido = /^-?\d+$/.test(importo) && valore !== 0 && etichetta.trim() !== '' && squadraId !== '' && data !== '';
   const richiesta = (): RichiestaMovimentoFm => ({
     versione: lega.versione,
     fantasquadraId: Number(squadraId),
-    importo: verso === 'addebito' ? -valore : valore,
+    importo: valore,
     etichetta,
     data,
   });
@@ -327,67 +339,70 @@ function MovimentoFm({ lega }: { lega: VistaLega }) {
   return (
     <>
       <form onSubmit={controlla} className="space-y-4">
-        <Campo etichetta="Fantasquadra">
-          <span className="relative block">
-            <select
-              value={squadraId}
-              onChange={(e) => modifica(setSquadraId)(e.target.value)}
-              className={`${CLASSE_CAMPO} appearance-none pr-10`}
-            >
-              {lega.squadre.map((s) => (
-                <option key={s.squadra.id} value={s.squadra.id}>
-                  {s.squadra.nome} · {numero(s.squadra.fm)} FM
-                </option>
-              ))}
-            </select>
-            <IconaGiu className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-secondario" />
-          </span>
-        </Campo>
-
-        <fieldset>
-          <legend className="mb-1.5 text-sm text-secondario">Tipo</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-rialzo p-1">
-            {(['addebito', 'accredito'] as const).map((v) => (
-              <label
-                key={v}
-                className={`flex h-9 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-testo ${
-                  verso === v ? 'bg-attivo font-medium text-testo' : 'text-secondario hover:text-testo'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="verso"
-                  value={v}
-                  checked={verso === v}
-                  onChange={() => modifica(setVerso)(v)}
-                  className="sr-only"
-                />
-                {v === 'addebito' ? 'Addebito (−)' : 'Accredito (+)'}
-              </label>
-            ))}
+        <div className="rounded-2xl bg-rialzo p-4">
+          <div className="flex items-start justify-between gap-3">
+            <Selettore
+              comeTitolo
+              etichetta="Fantasquadra"
+              valore={squadraId}
+              opzioni={lega.squadre.map(({ squadra: q }) => ({
+                valore: String(q.id),
+                testo: q.nome,
+                dettaglio: `${numero(q.fm)} fm`,
+              }))}
+              onCambia={modifica(setSquadraId)}
+            />
+            {squadra && (
+              <p className="num flex-none text-lg leading-5 font-semibold">
+                <span className={squadra.fm < 0 ? 'text-negativo' : ''}>{numero(squadra.fm)}</span>{' '}
+                <span className="text-sm font-normal text-tenue">fm</span>
+              </p>
+            )}
           </div>
-        </fieldset>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Campo etichetta="FM">
+          <div className="mt-4 flex items-center justify-end gap-2">
+            <label htmlFor={idImporto} className="mr-auto text-sm text-secondario">
+              {valore < 0 ? 'Addebito' : valore > 0 ? 'Accredito' : 'Importo'}
+            </label>
             <input
+              id={idImporto}
               inputMode="numeric"
               value={importo}
-              onChange={(e) => modifica(setImporto)(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => modifica(setImporto)(pulisciImporto(e.target.value))}
               placeholder="0"
-              className={`${CLASSE_CAMPO} num`}
+              className={`num h-11 w-24 rounded-xl bg-attivo px-3 text-center text-lg font-semibold outline-none focus-visible:outline-2 focus-visible:outline-testo ${
+                valore < 0 ? 'text-negativo' : valore > 0 ? 'text-positivo' : ''
+              }`}
             />
-          </Campo>
-          <Campo etichetta="Data">
-            <input
-              type="date"
-              value={data}
-              max={lega.oggi}
-              onChange={(e) => modifica(setData)(e.target.value)}
-              className={CLASSE_CAMPO}
-            />
-          </Campo>
+            <div className="flex items-center gap-1 rounded-full bg-attivo p-1">
+              <button
+                type="button"
+                aria-label="Togli 1 FM"
+                onClick={() => modifica(setImporto)(String((Number(importo) || 0) - 1))}
+                className="grid size-9 place-items-center rounded-full text-secondario transition-colors hover:bg-controllo hover:text-testo"
+              >
+                <IconaMeno className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Aggiungi 1 FM"
+                onClick={() => modifica(setImporto)(String((Number(importo) || 0) + 1))}
+                className="grid size-9 place-items-center rounded-full bg-primario text-su-primario transition-[filter] hover:brightness-110"
+              >
+                <IconaPiu className="size-5" />
+              </button>
+            </div>
+          </div>
         </div>
+
+        <Campo etichetta="Data">
+          <input
+            type="date"
+            value={data}
+            max={lega.oggi}
+            onChange={(e) => modifica(setData)(e.target.value)}
+            className={CLASSE_CAMPO}
+          />
+        </Campo>
 
         <Campo etichetta="Causale" aiuto="Compare nello storico delle operazioni.">
           <input

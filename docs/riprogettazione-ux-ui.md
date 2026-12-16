@@ -187,18 +187,22 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 ## 4. Area admin
 
 - **Accesso:** com'è oggi, con il marchio completo e il pulsante a pillola.
-- **Home:**
-  - la card del mercato resta in cima, con il pulsante a pillola;
-  - sotto, le scorciatoie (Convocati e Serie A, Operazioni, Aggiornamento dal listone, Backup, Regolamento) diventano un elenco a gruppi come «Opzioni di lega», ognuna con un'icona colorata;
-  - l'esito delle rose resta in evidenza in alto.
+- **Colori:** ogni azione ha una sua tinta e una sua icona, uguali dappertutto (home, scelta del tipo di operazione, card delle operazioni registrate), per distinguerle a colpo d'occhio: Convocati fucsia, Scambio blu, Prestiti ciano, Svincolo rosso, Prolungamento viola, Fine prestito verde acqua, Movimento FM verde, Aggiornamenti arancio, Asta oro.
+- **Navigazione:** Home, Rose, Mercato (icona del negozio, al posto di Operazioni) e Impostazioni. I vecchi indirizzi /admin/operazioni portano al Mercato.
+- **Home** (*fatta il 16/12/2026*):
+  - titolo «Stagione 2026-27»; sulla stessa riga, a destra, l'interruttore del mercato con accanto «Chiuso» (testo spento) o «Aperto» (verde acceso). Aprire o chiudere passa da un pannello di conferma, con la parola CONFERMO se si chiudono dei prolungamenti;
+  - sotto il titolo «Mercato chiuso dal …» o «Mercato aperto dal …»;
+  - le rose in un'etichetta: verde «Rose in regola», arancione «N rose fuori regola» (toccandola si apre l'elenco delle squadre con gli avvisi, ognuna porta alla sua rosa), grigia a mercato aperto perché gli avvisi sono sospesi;
+  - azioni rapide a gruppi, con l'icona colorata: «Rose» con Convocati e Serie A; «Mercato» con Operazioni, Aggiornamenti e Asta, che portano alle schede del Mercato;
+  - tolte la card del sito pubblico e le scorciatoie per Backup e Regolamento (restano nelle Impostazioni).
 - **Rose:**
   - stesso selettore della home pubblica al posto delle schede;
   - una barra con In rosa (35/35), Convocati (30/30), Portieri convocati (2/2) e Cambi (0/2);
   - le righe hanno i ruoli Mantra, senza i gruppi per ruolo, e gli interruttori Serie A e Conv. in azzurro chiaro come in Leghe 2.
-- **Operazioni:**
-  - la scelta del tipo diventa un elenco con icone (Scambio, Prestiti, Svincolo, Prolungamento, Fine prestito, Movimento FM, Aggiornamento) al posto delle pillole che scorrono di lato;
-  - il movimento FM prende la riga di Leghe 3–4: la squadra con i suoi FM a destra, l'importo con i pulsanti − / +;
-  - le ultime operazioni restano sotto, con «Annulla» sulla più recente.
+- **Mercato** (*fatto il 16/12/2026*): segmenti Operazioni, Aggiornamenti e Asta; quello scelto si accende della tinta della sua azione.
+  - **Operazioni:** la scelta del tipo è una griglia di riquadri con l'icona colorata (3 colonne sul telefono, 6 sui desktop) al posto delle pillole che scorrono di lato. Il movimento FM prende la riga di Leghe 3–4: la squadra con i suoi FM a destra, sotto l'importo con − e +; il segno dice se è un addebito o un accredito. Sotto, le ultime operazioni con l'icona del tipo e «Annulla» sulla più recente;
+  - **Aggiornamenti:** l'aggiornamento dal listone, poi gli ultimi aggiornamenti;
+  - **Asta:** la spiegazione dell'import e l'avviso che arriva con la M5, prima dell'asta invernale.
 - **Impostazioni:**
   - diventano un elenco come «Opzioni di lega»: Parametri (con il riassunto a destra, per esempio «Rosa 23–35»), Fasce, Fantasquadre, Regolamento, Backup e ripristino;
   - ognuna apre la sua pagina con la freccia indietro e «Salva» a pillola in fondo, come Leghe 2.
@@ -236,4 +240,4 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
 4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Fatto il 16/12/2026.*
-5. Area admin (§4).
+5. Area admin (§4). *Home e Mercato fatti il 16/12/2026; restano Rose e Impostazioni.*

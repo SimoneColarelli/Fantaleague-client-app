@@ -430,7 +430,7 @@ function RigaGiocatore({
           {azioni.map(([etichetta, query]) => (
             <Link
               key={etichetta}
-              to={`/admin/operazioni${query}`}
+              to={`/admin/mercato${query}`}
               className="flex h-9 items-center rounded-full bg-rialzo px-4 text-sm font-medium transition-colors hover:bg-attivo"
             >
               {etichetta}

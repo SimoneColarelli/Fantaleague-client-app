@@ -1,23 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, type FormEvent } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { BloccoErrore } from '../ui/comuni';
 import { PosizioneScroll } from '../ui/scroll';
-import { IconaCasa, IconaEsci, IconaGiocatori, IconaImpostazioni, IconaIndietro, IconaOperazioni } from '../ui/Icone';
+import { IconaCasa, IconaEsci, IconaGiocatori, IconaImpostazioni, IconaIndietro, IconaMercato } from '../ui/Icone';
 import { Logotipo, MarchioCompleto, Pittogramma } from '../ui/Marchio';
 import { chiaviAdmin, inviaJson, querySessione } from './api';
 import { CLASSE_CAMPO, MessaggioErrore, Pulsante } from './componenti';
 import { Home } from './Home';
 
 const Rose = lazy(() => import('./Rose').then((m) => ({ default: m.Rose })));
-const Operazioni = lazy(() => import('./Operazioni').then((m) => ({ default: m.Operazioni })));
+const Mercato = lazy(() => import('./Mercato').then((m) => ({ default: m.Mercato })));
 const Impostazioni = lazy(() => import('./Impostazioni').then((m) => ({ default: m.Impostazioni })));
 
 const VOCI = [
   { a: '/admin', etichetta: 'Home', Icona: IconaCasa },
   { a: '/admin/rose', etichetta: 'Rose', Icona: IconaGiocatori },
-  { a: '/admin/operazioni', etichetta: 'Operazioni', Icona: IconaOperazioni },
+  { a: '/admin/mercato', etichetta: 'Mercato', Icona: IconaMercato },
   {
     a: '/admin/impostazioni',
     etichetta: 'Impostazioni',
@@ -84,6 +84,17 @@ function Accesso() {
       </Link>
     </main>
   );
+}
+
+/**
+ * Le operazioni ora stanno nel Mercato: i vecchi indirizzi /admin/operazioni
+ * (anche con ?nuova=…) portano alla scheda giusta.
+ */
+function VersoMercato() {
+  const [params] = useSearchParams();
+  if (params.get('nuova') === 'aggiornamento') return <Navigate to="/admin/mercato?scheda=aggiornamenti" replace />;
+  const query = params.toString();
+  return <Navigate to={`/admin/mercato${query ? `?${query}` : ''}`} replace />;
 }
 
 function useEsci() {
@@ -178,7 +189,8 @@ function LayoutAdmin() {
             <Routes>
               <Route index element={<Home />} />
               <Route path="rose" element={<Rose />} />
-              <Route path="operazioni" element={<Operazioni />} />
+              <Route path="mercato" element={<Mercato />} />
+              <Route path="operazioni" element={<VersoMercato />} />
               <Route path="impostazioni" element={<Impostazioni />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>

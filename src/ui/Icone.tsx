@@ -72,6 +72,12 @@ export const IconaPiu = (p: PropsIcona) => (
   </Icona>
 );
 
+export const IconaMeno = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M5 12h14" />
+  </Icona>
+);
+
 export const IconaChiudi = (p: PropsIcona) => (
   <Icona {...p}>
     <path d="M6 6l12 12M18 6 6 18" />
@@ -128,5 +134,90 @@ export const IconaFatto = (p: PropsIcona) => (
 export const IconaSpunta = (p: PropsIcona) => (
   <Icona {...p}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icona>
+);
+
+/** Negozio con la tenda: il mercato dell'area admin. */
+export const IconaMercato = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M4.5 4h15L21 9H3l1.5-5Z" />
+    <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+    <path d="M5 11.5V20h14v-8.5M10 20v-4.5h4V20" />
+  </Icona>
+);
+
+/** Lista con la spunta: convocati e Serie A. */
+export const IconaConvocati = (p: PropsIcona) => (
+  <Icona {...p}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 12.5l2 2 4-4.5" />
+  </Icona>
+);
+
+/** Frecce che girano: il prestito, che poi torna indietro. */
+export const IconaPrestiti = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />
+  </Icona>
+);
+
+/** Persona con il meno: lo svincolo. */
+export const IconaSvincolo = (p: PropsIcona) => (
+  <Icona {...p}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5M16 11h6" />
+  </Icona>
+);
+
+/** Calendario con il più: il prolungamento del contratto. */
+export const IconaProlungamento = (p: PropsIcona) => (
+  <Icona {...p}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+  </Icona>
+);
+
+/** Freccia che torna: la fine anticipata del prestito. */
+export const IconaFinePrestito = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  </Icona>
+);
+
+/** Banconota: i movimenti di FM. */
+export const IconaMovimentoFm = (p: PropsIcona) => (
+  <Icona {...p}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6 12h.01M18 12h.01" />
+  </Icona>
+);
+
+/** Frecce in cerchio: gli aggiornamenti dal listone. */
+export const IconaAggiornamento = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M20 12a8 8 0 0 1-14 5.3L4 15.5M4 20.5v-5h5M4 12a8 8 0 0 1 14-5.3l2 1.8M20 3.5v5h-5" />
+  </Icona>
+);
+
+/** Martelletto: l'asta. */
+export const IconaAsta = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10M16 16l5-5M8 8l5-5M9.5 6.5l8 8M20 12l-8-8" />
+  </Icona>
+);
+
+/** Clessidra: la scadenza dei contratti. */
+export const IconaScadenze = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 10 0V3M7 21v-3.5a5 5 0 0 1 10 0V21" />
+  </Icona>
+);
+
+/** Freccia a destra, in fondo alle righe che portano a un'altra pagina. */
+export const IconaAvanti = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m9 6 6 6-6 6" />
   </Icona>
 );

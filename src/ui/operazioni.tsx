@@ -69,14 +69,27 @@ export interface PropsCardOperazione extends Contesto {
   rialzata?: boolean;
   /** Al posto del tipo di operazione, per esempio «Risultato» nel simulatore. */
   titolo?: string;
+  /** Prima del titolo, per esempio l'icona colorata del tipo nell'area admin. */
+  icona?: ReactNode;
 }
 
-export function CardOperazione({ op, piede, livello = 3, rialzata = false, titolo, ...ctx }: PropsCardOperazione) {
+export function CardOperazione({
+  op,
+  piede,
+  livello = 3,
+  rialzata = false,
+  titolo,
+  icona,
+  ...ctx
+}: PropsCardOperazione) {
   const Titolo = livello === 2 ? 'h2' : 'h3';
   return (
     <article className={`rounded-3xl p-5 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
-      <header className="flex items-baseline justify-between gap-3">
-        <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{titolo ?? NOMI_TIPI[op.tipo]}</Titolo>
+      <header className={`flex justify-between gap-3 ${icona ? 'items-center' : 'items-baseline'}`}>
+        <div className="flex min-w-0 items-center gap-3">
+          {icona}
+          <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{titolo ?? NOMI_TIPI[op.tipo]}</Titolo>
+        </div>
         <time dateTime={op.data} className="num flex-none text-sm text-tenue">
           {data(op.data)}
         </time>

@@ -12,7 +12,8 @@ export function Segmenti<T extends string>({
   /** Nome del gruppo per gli screen reader. */
   etichetta: string;
   valore: T;
-  opzioni: { valore: T; testo: string }[];
+  /** `scelta`: colori del segmento scelto, se non è il blu di sempre. */
+  opzioni: { valore: T; testo: string; scelta?: string }[];
   onCambia: (valore: T) => void;
   className?: string;
 }) {
@@ -31,7 +32,7 @@ export function Segmenti<T extends string>({
             aria-pressed={scelta}
             onClick={() => onCambia(o.valore)}
             className={`h-9 flex-auto rounded-full px-2 text-[13px] font-medium whitespace-nowrap transition-colors ${
-              scelta ? 'bg-accento text-white' : 'text-secondario hover:bg-rialzo hover:text-testo'
+              scelta ? (o.scelta ?? 'bg-accento text-white') : 'text-secondario hover:bg-rialzo hover:text-testo'
             }`}
           >
             {o.testo}

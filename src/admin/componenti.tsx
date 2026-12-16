@@ -9,12 +9,15 @@ export function Sezione({
   titolo,
   descrizione,
   azioni,
+  icona,
   children,
   id,
 }: {
   titolo: string;
   descrizione?: ReactNode;
   azioni?: ReactNode;
+  /** Prima del titolo, per esempio l'icona colorata dell'azione. */
+  icona?: ReactNode;
   children?: ReactNode;
   id?: string;
 }) {
@@ -25,11 +28,14 @@ export function Sezione({
       className="scroll-mt-20 rounded-2xl bg-superficie p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h2 id={id ? `${id}-titolo` : undefined} className="text-base font-semibold">
-            {titolo}
-          </h2>
-          {descrizione && <div className="mt-1 text-sm text-secondario">{descrizione}</div>}
+        <div className="flex min-w-0 items-start gap-3">
+          {icona}
+          <div className="min-w-0">
+            <h2 id={id ? `${id}-titolo` : undefined} className={`text-base font-semibold ${icona ? 'leading-11' : ''}`}>
+              {titolo}
+            </h2>
+            {descrizione && <div className={`text-sm text-secondario ${icona ? '-mt-1' : 'mt-1'}`}>{descrizione}</div>}
+          </div>
         </div>
         {azioni && <div className="flex shrink-0 items-center gap-2">{azioni}</div>}
       </div>
@@ -87,6 +93,7 @@ export function Interruttore({
   etichetta,
   disabilitato = false,
   modificato = false,
+  compatto = false,
 }: {
   acceso: boolean;
   onCambia: (acceso: boolean) => void;
@@ -94,6 +101,8 @@ export function Interruttore({
   disabilitato?: boolean;
   /** Diverso dal valore salvato: mostra un punto accanto. */
   modificato?: boolean;
+  /** Più stretto, per stare sulla riga di un titolo. */
+  compatto?: boolean;
 }) {
   return (
     <button
@@ -103,13 +112,19 @@ export function Interruttore({
       aria-label={etichetta}
       disabled={disabilitato}
       onClick={() => onCambia(!acceso)}
-      className="relative grid h-11 w-14 flex-none place-items-center disabled:cursor-not-allowed disabled:opacity-40"
+      className={`relative grid h-11 flex-none place-items-center disabled:cursor-not-allowed disabled:opacity-40 ${
+        compatto ? 'w-12' : 'w-14'
+      }`}
     >
-      <span className={`relative h-7 w-12 rounded-full transition-colors ${acceso ? 'bg-positivo' : 'bg-controllo'}`}>
+      <span
+        className={`relative rounded-full transition-colors ${compatto ? 'h-6 w-11' : 'h-7 w-12'} ${
+          acceso ? 'bg-positivo' : 'bg-controllo'
+        }`}
+      >
         <span
-          className={`absolute top-1 left-1 size-5 rounded-full bg-testo transition-transform motion-reduce:transition-none ${
-            acceso ? 'translate-x-5' : ''
-          }`}
+          className={`absolute rounded-full bg-testo transition-transform motion-reduce:transition-none ${
+            compatto ? 'top-[3px] left-[3px] size-[18px]' : 'top-1 left-1 size-5'
+          } ${acceso ? 'translate-x-5' : ''}`}
         />
       </span>
       {modificato && <span aria-hidden="true" className="absolute top-1.5 right-0.5 size-2 rounded-full bg-avviso" />}

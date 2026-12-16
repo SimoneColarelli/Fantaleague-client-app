@@ -60,6 +60,20 @@
   --color-negativo-fondo: #2d1820;
   --color-avviso: #fbbf24;
   --color-avviso-fondo: #2b2210;
+  --color-arancio: #fb923c;
+  --color-arancio-fondo: #2f1d10;
+
+  /* Area admin: una tinta per ogni tipo di azione, per riconoscerle a colpo d'occhio. */
+  --color-op-convocati: #f472b6;
+  --color-op-scambio: #60a5fa;
+  --color-op-prestiti: #22d3ee;
+  --color-op-svincolo: #f87171;
+  --color-op-prolungamento: #a78bfa;
+  --color-op-fine-prestito: #2dd4bf;
+  --color-op-movimento: #4ade80;
+  --color-op-aggiornamento: #fb923c;
+  --color-op-asta: #facc15;
+  --color-op-scadenze: #94a3b8;
 }
 
 @layer base {
