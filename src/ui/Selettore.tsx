@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { IconaChiudi, IconaGiu, IconaSpunta } from './Icone';
+import { IconaGiu, IconaSpunta } from './Icone';
+import { TestataPannello } from './Pannello';
 
 export interface OpzioneSelettore {
   valore: string;
@@ -88,20 +89,7 @@ export function Selettore({
           if (e.target === e.currentTarget) chiudi();
         }}
       >
-        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-controllo lg:hidden" />
-        <header className="flex items-center gap-3 px-5 pt-3 pb-2 lg:pt-5">
-          <h2 id={idTitolo} className="min-w-0 flex-1 text-lg font-semibold">
-            {etichetta}
-          </h2>
-          <button
-            type="button"
-            onClick={chiudi}
-            aria-label="Chiudi"
-            className="-mr-2 grid size-10 flex-none place-items-center rounded-full text-secondario transition-colors hover:bg-rialzo hover:text-testo active:bg-attivo"
-          >
-            <IconaChiudi className="size-5" />
-          </button>
-        </header>
+        <TestataPannello id={idTitolo} titolo={etichetta} onChiudi={chiudi} />
         <ul className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {opzioni.map((o) => {
             const attiva = o.valore === valore;

@@ -5,7 +5,8 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import type { VistaGiocatore } from '../../shared/lega';
 import { numero } from '../../ui/formato';
-import { IconaChiudi, IconaPiu, IconaSpunta } from '../../ui/Icone';
+import { IconaPiu, IconaSpunta } from '../../ui/Icone';
+import { TestataPannello } from '../../ui/Pannello';
 import { RuoliMantra } from '../../ui/RuoliMantra';
 
 /** Riga di un giocatore in un elenco da scegliere: nome e ruoli a sinistra, valore e quotazione a destra. */
@@ -87,25 +88,12 @@ export function AggiungiGiocatori({
           if (e.target === e.currentTarget) chiudi();
         }}
       >
-        <div className="sticky top-0 z-10 bg-superficie">
-          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-controllo lg:hidden" />
-          <header className="flex items-center gap-3 px-5 pt-3 pb-2 lg:pt-5">
-            <div className="min-w-0 flex-1">
-              <h2 id={idTitolo} className="text-lg font-semibold">
-                Aggiungi giocatori
-              </h2>
-              <p className="truncate text-[13px] text-tenue">ceduti da {squadra}</p>
-            </div>
-            <button
-              type="button"
-              onClick={chiudi}
-              aria-label="Chiudi"
-              className="-mr-2 grid size-10 flex-none place-items-center rounded-full text-secondario transition-colors hover:bg-rialzo hover:text-testo active:bg-attivo"
-            >
-              <IconaChiudi className="size-5" />
-            </button>
-          </header>
-        </div>
+        <TestataPannello
+          id={idTitolo}
+          titolo="Aggiungi giocatori"
+          sottotitolo={`ceduti da ${squadra}`}
+          onChiudi={chiudi}
+        />
 
         <ul className="px-3 pb-2">
           {giocatori.map((g) => {

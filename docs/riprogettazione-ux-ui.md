@@ -175,6 +175,15 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 - Funziona già bene: ricerca e indice diventano pillole come nelle altre pagine.
 - Il testo resta com'è.
 
+*Fatta il 16/12/2026:*
+
+- la ricerca è la stessa pillola delle altre pagine; accanto, sul telefono, c'è la pillola «Indice»;
+- «Indice» apre l'elenco delle sezioni in un pannello dal basso, come i selettori. Toccando una voce il pannello si chiude e la pagina va alla sezione;
+- sui desktop l'indice resta di lato e fermo mentre il testo scorre, come prima;
+- sotto la ricerca c'è il numero delle sezioni (o in quante compare la parola cercata). Quando non ne trova nessuna lo dice in un riquadro scuro, senza bordo tratteggiato;
+- riquadri della tabella delle fasce e dei blocchi centrati con gli angoli più tondi, come le card;
+- tutti i pannelli dal basso (selettori, scelta dei giocatori nei simulatori, indice) hanno ora la stessa testata, che resta in vista mentre l'elenco scorre.
+
 ## 4. Area admin
 
 - **Accesso:** com'è oggi, con il marchio completo e il pulsante a pillola.
@@ -226,5 +235,5 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 1. Base grafica comune (§2). *Fatta il 16/12/2026.*
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
-4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Operazioni e Simulatori fatte il 16/12/2026.*
+4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Fatto il 16/12/2026.*
 5. Area admin (§4).

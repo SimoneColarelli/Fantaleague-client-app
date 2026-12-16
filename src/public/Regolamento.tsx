@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Element } from 'hast';
-import { useDeferredValue, useMemo, useState, type ComponentPropsWithoutRef } from 'react';
+import { useDeferredValue, useId, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { messaggioErrore } from '../dati/api';
@@ -8,7 +8,9 @@ import { queryDati, queryRegolamento } from '../dati/query';
 import type { Fascia } from '../domain/tipi';
 import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
 import { data, numero } from '../ui/formato';
-import { IconaCerca, IconaChiudi, IconaGiu } from '../ui/Icone';
+import { CampoRicerca } from '../ui/filtri';
+import { IconaGiu } from '../ui/Icone';
+import { TestataPannello } from '../ui/Pannello';
 import { semplice } from '../ui/testo';
 import {
   BLOCCO_CENTRATO,
@@ -35,7 +37,7 @@ function TabellaFasce({ fasce }: { fasce: Fascia[] | undefined }) {
     return <p className="text-sm text-secondario">La tabella delle fasce compare quando i dati sono scaricati.</p>;
   }
   return (
-    <figure className="my-5 rounded-xl bg-rialzo px-4 pt-2 pb-3">
+    <figure className="my-5 rounded-2xl bg-rialzo px-4 pt-2 pb-3">
       <table className="num w-full border-collapse text-sm">
         <thead>
           <tr>
@@ -67,8 +69,8 @@ function TabellaFasce({ fasce }: { fasce: Fascia[] | undefined }) {
         </tbody>
       </table>
       <figcaption className="mt-2 text-[13px] text-secondario">
-        FM che il valore di svincolo guadagna o perde per ogni punto di delta q, secondo la fascia. Tabella generata
-        dai parametri attuali della lega.
+        FM che il valore di svincolo guadagna o perde per ogni punto di delta q, secondo la fascia. Tabella generata dai
+        parametri attuali della lega.
       </figcaption>
     </figure>
   );
@@ -98,14 +100,14 @@ function TestoSezione({ sezione, cerca, fasce }: { sezione: Sezione; cerca: stri
       if (lingua === BLOCCO_TABELLA_FASCE) return <TabellaFasce fasce={fasce} />;
       if (lingua === BLOCCO_CENTRATO) {
         return (
-          <div className="my-5 rounded-xl bg-rialzo px-5 py-4 text-center">
+          <div className="my-5 rounded-2xl bg-rialzo px-5 py-4 text-center">
             <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeEvidenzia, { cerca }]]}>
               {testoDi(node?.children[0])}
             </Markdown>
           </div>
         );
       }
-      return <pre className="overflow-x-auto rounded-xl bg-rialzo p-4 text-sm">{children}</pre>;
+      return <pre className="overflow-x-auto rounded-2xl bg-rialzo p-4 text-sm">{children}</pre>;
     },
   };
 
@@ -123,16 +125,16 @@ function TestoSezione({ sezione, cerca, fasce }: { sezione: Sezione; cerca: stri
   );
 }
 
-function Indice({ voci, onScelta }: { voci: VoceIndice[]; onScelta?: () => void }) {
+/** Indice di lato, sui desktop: resta fermo mentre il testo scorre. */
+function Indice({ voci }: { voci: VoceIndice[] }) {
   return (
     <ul className="space-y-0.5 text-sm">
       {voci.map((v) => (
         <li key={v.id}>
           <a
             href={`#${v.id}`}
-            onClick={onScelta}
-            className={`block rounded-lg py-1.5 transition-colors hover:text-testo ${
-              v.livello === 1 ? 'px-2 text-secondario' : 'pr-2 pl-5 text-tenue'
+            className={`block rounded-xl py-1.5 transition-colors hover:bg-superficie hover:text-testo ${
+              v.livello === 1 ? 'px-3 text-secondario' : 'pr-3 pl-6 text-tenue'
             }`}
           >
             {v.testo}
@@ -143,12 +145,63 @@ function Indice({ voci, onScelta }: { voci: VoceIndice[]; onScelta?: () => void 
   );
 }
 
+/**
+ * Indice sul telefono: una pillola accanto alla ricerca che apre l'elenco in
+ * un pannello dal basso. Toccando una voce il pannello si chiude e la pagina
+ * va alla sezione.
+ */
+function IndiceInPannello({ voci }: { voci: VoceIndice[] }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const idTitolo = useId();
+  const chiudi = () => ref.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        disabled={voci.length === 0}
+        onClick={() => ref.current?.showModal()}
+        className="flex h-11 items-center gap-2 rounded-full bg-superficie pr-3.5 pl-4 text-sm font-medium transition-colors hover:bg-rialzo active:bg-attivo disabled:opacity-50 lg:hidden"
+      >
+        Indice
+        <IconaGiu className="size-4 flex-none text-secondario" />
+      </button>
+      <dialog
+        ref={ref}
+        className="pannello pannello-scelta"
+        aria-labelledby={idTitolo}
+        onClick={(e) => {
+          // Un clic fuori dal pannello (sullo sfondo) lo chiude.
+          if (e.target === e.currentTarget) chiudi();
+        }}
+      >
+        <TestataPannello id={idTitolo} titolo="Indice" onChiudi={chiudi} />
+        <ul className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {voci.map((v) => (
+            <li key={v.id}>
+              {/* Il pannello si chiude prima che il link porti alla sezione. */}
+              <a
+                href={`#${v.id}`}
+                onClick={chiudi}
+                className={`flex items-center rounded-2xl transition-colors hover:bg-rialzo active:bg-attivo ${
+                  v.livello === 1 ? 'min-h-12 px-3 text-base font-medium' : 'min-h-10 pr-3 pl-7 text-sm text-secondario'
+                }`}
+              >
+                {v.testo}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </dialog>
+    </>
+  );
+}
+
 export function Regolamento() {
   const regolamento = useQuery(queryRegolamento);
   const { data: dati } = useQuery(queryDati);
   const [cerca, setCerca] = useState('');
   const cercaDifferita = useDeferredValue(cerca);
-  const [indiceAperto, setIndiceAperto] = useState(false);
 
   const letto = useMemo(
     () => (regolamento.data ? leggiRegolamento(regolamento.data.markdown) : null),
@@ -172,59 +225,28 @@ export function Regolamento() {
       <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12">
         <nav aria-label="Indice del regolamento" className="hidden lg:block">
           <div className="sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto pb-6">
-            <p className="px-2 pb-2 text-sm font-semibold">Indice</p>
+            <p className="px-3 pb-2 text-sm font-semibold">Indice</p>
             <Indice voci={indice} />
           </div>
         </nav>
 
         <div className="min-w-0">
-          <div className="relative">
-            <label className="relative block">
-              <span className="sr-only">Cerca nel regolamento</span>
-              <IconaCerca className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-secondario" />
-              <input
-                type="search"
-                value={cerca}
-                onChange={(e) => setCerca(e.target.value)}
-                placeholder="Cerca nel regolamento"
-                enterKeyHint="search"
-                className="h-10 w-full rounded-full bg-superficie pr-10 pl-10 text-sm text-testo transition-colors outline-none hover:bg-rialzo focus-visible:outline-2 focus-visible:outline-testo [&::-webkit-search-cancel-button]:hidden"
-              />
-            </label>
-            {cerca && (
-              <button
-                type="button"
-                onClick={() => setCerca('')}
-                aria-label="Cancella la ricerca"
-                className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-secondario hover:text-testo"
-              >
-                <IconaChiudi className="size-4" />
-              </button>
-            )}
+          <div className="flex gap-2">
+            <CampoRicerca
+              etichetta="Cerca nel regolamento"
+              valore={cerca}
+              onCambia={setCerca}
+              segnaposto="Cerca nel regolamento"
+              className="min-w-0 flex-1"
+            />
+            <IndiceInPannello voci={indice} />
           </div>
 
-          <p className="mt-2 text-xs text-tenue" aria-live="polite">
+          <p className="num mt-3 text-[13px] text-tenue" aria-live="polite">
             {cercato
               ? `«${cercaDifferita.trim()}» compare in ${visibili.length} ${visibili.length === 1 ? 'sezione' : 'sezioni'} su ${letto.sezioni.length}.`
-              : `${letto.sezioni.length} sezioni.`}
+              : `${letto.sezioni.length} sezioni`}
           </p>
-
-          <div className="mt-3 rounded-2xl bg-superficie lg:hidden">
-            <button
-              type="button"
-              aria-expanded={indiceAperto}
-              onClick={() => setIndiceAperto((a) => !a)}
-              className="flex h-12 w-full items-center justify-between px-4 text-sm font-medium"
-            >
-              Indice
-              <IconaGiu className={`size-4 text-secondario transition-transform ${indiceAperto ? 'rotate-180' : ''}`} />
-            </button>
-            {indiceAperto && (
-              <div className="px-2 pb-3">
-                <Indice voci={indice} onScelta={() => setIndiceAperto(false)} />
-              </div>
-            )}
-          </div>
 
           {visibili.length > 0 ? (
             <article className="prosa mt-6 max-w-[72ch]">
@@ -233,7 +255,7 @@ export function Regolamento() {
               ))}
             </article>
           ) : (
-            <p className="mt-6 rounded-2xl border border-dashed border-controllo px-5 py-4 text-sm text-secondario">
+            <p className="mt-4 rounded-3xl bg-superficie px-5 py-8 text-center text-sm text-secondario">
               Nessuna sezione contiene «{cercaDifferita.trim()}».
             </p>
           )}
@@ -242,18 +264,20 @@ export function Regolamento() {
     );
   } else if (regolamento.data) {
     corpo = (
-      <p className="rounded-2xl border border-dashed border-controllo px-5 py-4 text-sm text-secondario">
+      <p className="rounded-3xl bg-superficie px-5 py-8 text-center text-sm text-secondario">
         Il regolamento non è ancora stato caricato.
       </p>
     );
   } else if (regolamento.isError) {
-    corpo = <BloccoErrore messaggio={messaggioErrore(regolamento.error)} onRiprova={() => void regolamento.refetch()} />;
+    corpo = (
+      <BloccoErrore messaggio={messaggioErrore(regolamento.error)} onRiprova={() => void regolamento.refetch()} />
+    );
   } else {
     corpo = (
       <div aria-busy="true" aria-label="Caricamento del regolamento" className="max-w-[72ch] space-y-3">
-        <Barra className="h-10" />
-        <Barra className="h-6 w-1/3" />
-        <Barra className="h-24" />
+        <Barra className="h-11 rounded-full" />
+        <Barra className="h-5 w-1/4" />
+        <Barra className="h-40 rounded-3xl" />
       </div>
     );
   }
