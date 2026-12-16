@@ -92,29 +92,28 @@ function Contenuto({ g, lega, onChiudi }: { g: VistaGiocatore; lega: VistaLega; 
   return (
     <div className="flex max-h-[inherit] flex-col lg:h-full">
       <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-controllo lg:hidden" />
-      <header className="flex flex-none items-start gap-3 px-5 pt-3 pb-4 lg:pt-6">
-        <div className="min-w-0 flex-1">
-          <h2 id="titolo-giocatore" className="text-[22px] leading-8 font-bold tracking-tight">
-            {c.giocatore.nome}
-          </h2>
-          <p className="mt-0.5 text-sm text-tenue">
-            {c.giocatore.squadraSerieA}
-            {g.stato === 'fuori_serie_a' && <span className="text-avviso"> · Fuori Serie A</span>}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <RuoliMantra giocatore={c.giocatore} />
-            {g.inPrestito && (
-              <span className="h-5 rounded-full bg-rialzo px-2 text-[11px] leading-5 font-medium text-secondario">
-                In prestito a {lista}
-              </span>
-            )}
-          </div>
+      {/* Nome, squadra e ruoli al centro; la X sta nell'angolo, fuori dal centro. */}
+      <header className="relative flex-none px-14 pt-4 pb-7 text-center lg:pt-8">
+        <h2 id="titolo-giocatore" className="text-2xl leading-8 font-bold tracking-tight">
+          {c.giocatore.nome}
+        </h2>
+        <p className="mt-0.5 text-sm text-tenue">
+          {c.giocatore.squadraSerieA}
+          {g.stato === 'fuori_serie_a' && <span className="text-avviso"> · Fuori Serie A</span>}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <RuoliMantra giocatore={c.giocatore} />
+          {g.inPrestito && (
+            <span className="h-5 rounded-full bg-rialzo px-2 text-[11px] leading-5 font-medium text-secondario">
+              In prestito a {lista}
+            </span>
+          )}
         </div>
         <button
           type="button"
           onClick={onChiudi}
           aria-label="Chiudi"
-          className="-mr-2 grid size-10 flex-none place-items-center rounded-full text-secondario transition-colors hover:bg-rialzo hover:text-testo active:bg-attivo"
+          className="absolute top-2 right-3 grid size-10 place-items-center rounded-full text-secondario transition-colors hover:bg-rialzo hover:text-testo active:bg-attivo lg:top-4"
         >
           <IconaChiudi className="size-5" />
         </button>
