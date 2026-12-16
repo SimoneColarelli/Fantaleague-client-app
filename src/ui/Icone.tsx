@@ -110,18 +110,3 @@ export const IconaIndietro = (p: PropsIcona) => (
     <path d="m15 6-6 6 6 6" />
   </Icona>
 );
-
-/** Il marchio della lega: una M dentro lo scudo delle fantasquadre. */
-export const Marchio = (p: PropsIcona) => (
-  <svg viewBox="0 0 32 32" aria-hidden="true" {...p}>
-    <path d="M16 2 4 6.5v9C4 22.6 9.2 28.3 16 30c6.8-1.7 12-7.4 12-14.5v-9L16 2Z" fill="#60a5fa" />
-    <path
-      d="M9.5 21V11.5l6.5 7 6.5-7V21"
-      fill="none"
-      stroke="#0b1120"
-      strokeWidth={2.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);

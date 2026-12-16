@@ -2,15 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet } from 'react-router';
 import { queryDati } from '../dati/query';
 import { dataNelFuso, stagioneDi } from '../domain/date';
-import {
-  IconaAdmin,
-  IconaGiocatori,
-  IconaOperazioni,
-  IconaRegolamento,
-  IconaSimulatori,
-  IconaSquadre,
-  Marchio,
-} from './Icone';
+import { IconaAdmin, IconaGiocatori, IconaOperazioni, IconaRegolamento, IconaSimulatori, IconaSquadre } from './Icone';
+import { Logotipo, Pittogramma } from './Marchio';
 import { PosizioneScroll } from './scroll';
 
 const VOCI = [
@@ -46,9 +39,9 @@ export function Layout() {
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4 md:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <Marchio className="size-7 flex-none" />
+            <Pittogramma className="size-8 flex-none" />
             <span className="min-w-0">
-              <span className="block truncate text-base leading-5 font-semibold">Magic Fantaleague</span>
+              <span className="block truncate text-base leading-5 font-semibold">Magic League</span>
               <Contesto />
             </span>
           </Link>
@@ -73,10 +66,9 @@ export function Layout() {
 
       {/* Schermi larghi: barra laterale sul fondo della pagina, divisa da una riga. */}
       <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col border-r border-linea bg-fondo px-3 py-5 lg:flex">
-        <Link to="/" className="flex items-center gap-2.5 px-2">
-          <Marchio className="size-8 flex-none" />
-          <span className="min-w-0">
-            <span className="block truncate text-base leading-5 font-semibold">Magic Fantaleague</span>
+        <Link to="/" className="block px-2">
+          <Logotipo className="w-48" />
+          <span className="mt-3 block">
             <Contesto aCapo />
           </span>
         </Link>

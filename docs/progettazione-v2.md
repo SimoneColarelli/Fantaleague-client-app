@@ -497,6 +497,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 ### Client pubblico (mobile first, tema scuro attuale rinnovato)
 
 - **Navigazione:** barra in basso con quattro voci: Fantasquadre, Giocatori, Operazioni, Simulatori. In alto: nome della lega, stagione, badge "Mercato aperto" o "Mercato chiuso", icona del Regolamento e pulsante Admin.
+- **Marchio:** gli originali dell'utente sono in `public/icons` (`magic-league-pittogramma`, `-logotipo`, `-completo`). `npm run marchio` ne ricava le versioni per il tema scuro (segno chiaro, «Fantacalcio manageriale» nel blu dei dati) e le icone dell'app, del telefono e della scheda del browser. Pittogramma nelle barre in alto, logotipo nella barra laterale, marchio completo nell'accesso admin. Il nome mostrato dall'app è «Magic League», come nel logotipo.
 - **Dati locali:** l'app si apre subito con i dati salvati, anche offline, e controlla da sola se ce ne sono di nuovi (§3.5). Nessun indicatore né pulsante di aggiornamento.
 - **Fantasquadre:**
   - selettore a schede scorrevoli;
@@ -564,11 +565,14 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 | M1 | Migrazione dei dati, client pubblico in sola lettura (Fantasquadre, Giocatori, Regolamento), cache dei dati: copia locale, versione e cache della CDN | fatta il 15/12/2026. Cache della CDN provata sul deploy preview della PR #2: dalla seconda richiesta `/api/versione`, `/api/dati` e `/api/regolamento` arrivano dalla cache durevole senza invocare la function |
 | M2 | Admin base: login, convocati e cambi, Serie A, mercato, parametri e fasce, FM manuali, backup, svuotamento della cache a ogni modifica | fatta il 15/12/2026, provata in locale con `npm run dev:prova`. Per provarla sul deploy preview servono le credenziali admin di quel contesto (§13) |
 | M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | fatta il 15/12/2026, provata in locale con `npm run dev:prova` |
-| M4 | Aggiornamenti dal file 1: versione minima in produzione | aggiornamenti fatti il 15/12/2026, provati in locale con `npm run dev:prova` sul listone reale. Manca il passaggio in produzione (§13), da fare prima dell'aggiornamento di inizio sessione invernale |
+| M4 | Aggiornamenti dal file 1 | fatti il 15/12/2026, con il controllo dei ruoli, provati in locale con `npm run dev:prova` sul listone reale |
+| UX | Riprogettazione UX/UI | decisa dall'utente il 15/12/2026: viene prima del passaggio in produzione |
+| Test | Test delle funzionalità sui casi indicati dall'utente | dopo la riprogettazione UX/UI; chiude il lavoro prima della produzione |
+| Produzione | Passaggio in produzione (§13) | dopo UX e Test |
 | M5 | Import dell'asta, export per Leghe, scadenze | prima dell'asta invernale (febbraio) |
 
 ## 13. Punti aperti
 
 1. **[FATTO il 15/12/2026] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` sono impostate su Netlify per il solo contesto deploy-preview; quelle di produzione saranno diverse (§9).
 2. **[DA DEFINIRE] Nomi delle squadre su Leghe** (`nome_leghe`): l'utente li indica più avanti. Fino ad allora, nel file post asta, "curatta" e "Delorian FC" vanno associati a mano.
-3. **[DA FARE] Passaggio in produzione (fine M4):** tabelle sul ramo di produzione di Neon, `npm run db:migra-v1` sui dati live più recenti (§10), variabili d'ambiente del contesto di produzione su Netlify (`DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, diverse da quelle del deploy preview), poi il merge della PR #2 in `main`. Ogni passo si fa con l'utente.
+3. **[DA FARE] Passaggio in produzione (dopo la riprogettazione UX/UI e i test, §12):** tabelle sul ramo di produzione di Neon, `npm run db:migra-v1` sui dati live più recenti (§10), variabili d'ambiente del contesto di produzione su Netlify (`DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, diverse da quelle del deploy preview), poi il merge della PR #2 in `main`. Ogni passo si fa con l'utente.

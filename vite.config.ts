@@ -84,8 +84,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: {
         id: '/',
-        name: 'Magic Fantaleague',
-        short_name: 'Magic Fantaleague',
+        name: 'Magic League',
+        short_name: 'Magic League',
         lang: 'it',
         start_url: '/',
         scope: '/',
@@ -93,8 +93,9 @@ export default defineConfig({
         background_color: '#0b1120',
         theme_color: '#0b1120',
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
@@ -103,7 +104,9 @@ export default defineConfig({
         // versione: docs/progettazione-v2.md §3.5.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         // L'area admin funziona solo online e la apre solo il presidente.
-        globIgnores: ['**/assets/admin-*'],
+        // Gli originali del marchio (1,4 MB l'uno) servono solo a `npm run
+        // marchio`; il marchio completo compare solo nell'accesso admin.
+        globIgnores: ['**/assets/admin-*', '**/icons/magic-league-*', '**/icons/completo.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },

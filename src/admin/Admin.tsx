@@ -4,15 +4,8 @@ import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { BloccoErrore } from '../ui/comuni';
 import { PosizioneScroll } from '../ui/scroll';
-import {
-  IconaCasa,
-  IconaEsci,
-  IconaGiocatori,
-  IconaImpostazioni,
-  IconaIndietro,
-  IconaOperazioni,
-  Marchio,
-} from '../ui/Icone';
+import { IconaCasa, IconaEsci, IconaGiocatori, IconaImpostazioni, IconaIndietro, IconaOperazioni } from '../ui/Icone';
+import { Logotipo, MarchioCompleto, Pittogramma } from '../ui/Marchio';
 import { chiaviAdmin, inviaJson, querySessione } from './api';
 import { CLASSE_CAMPO, MessaggioErrore, Pulsante } from './componenti';
 import { Home } from './Home';
@@ -62,8 +55,8 @@ function Accesso() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-10">
-      <Marchio className="size-12" />
-      <h1 className="mt-5 text-[22px] leading-7 font-semibold tracking-tight">Area admin</h1>
+      <MarchioCompleto className="w-56" />
+      <h1 className="mt-8 text-[22px] leading-7 font-semibold tracking-tight">Area admin</h1>
       <p className="mt-1 text-sm text-secondario">Gestione della Magic Fantalega, riservata al presidente.</p>
       <form onSubmit={invia} className="mt-6 space-y-4">
         <label className="block">
@@ -113,7 +106,7 @@ function LayoutAdmin() {
       <header className="sticky top-0 z-20 border-b border-linea bg-fondo pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4 md:px-6">
           <Link to="/admin" className="flex min-w-0 items-center gap-2.5">
-            <Marchio className="size-7 flex-none" />
+            <Pittogramma className="size-8 flex-none" />
             <span className="truncate text-base font-semibold">Area admin</span>
           </Link>
           <div className="ml-auto flex items-center">
@@ -136,12 +129,9 @@ function LayoutAdmin() {
       </header>
 
       <aside className="fixed inset-y-0 left-0 hidden w-[232px] flex-col border-r border-linea bg-fondo px-3 py-5 lg:flex">
-        <Link to="/admin" className="flex items-center gap-2.5 px-2">
-          <Marchio className="size-8 flex-none" />
-          <span className="min-w-0">
-            <span className="block truncate text-base leading-5 font-semibold">Area admin</span>
-            <span className="block text-xs text-tenue">Magic Fantaleague</span>
-          </span>
+        <Link to="/admin" className="block px-2">
+          <Logotipo className="w-48" />
+          <span className="mt-3 block text-sm font-semibold">Area admin</span>
         </Link>
         <nav aria-label="Sezioni admin" className="mt-8">
           <ul className="space-y-0.5">
