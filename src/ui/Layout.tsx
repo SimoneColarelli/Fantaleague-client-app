@@ -82,7 +82,7 @@ export function Layout() {
                     end={a === '/'}
                     className={({ isActive }) =>
                       `flex h-9 items-center gap-3 rounded-lg px-2 text-sm transition-colors ${
-                        isActive ? 'font-medium text-testo' : 'text-tenue hover:text-secondario'
+                        isActive ? 'font-medium text-dato' : 'text-tenue hover:text-secondario'
                       }`
                     }
                   >
@@ -109,7 +109,7 @@ export function Layout() {
 
       <nav
         aria-label="Sezioni"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-fondo pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-4 px-3">
           {VOCI.map(({ a, etichetta, Icona }) => (
@@ -119,7 +119,7 @@ export function Layout() {
                 end={a === '/'}
                 className={({ isActive }) =>
                   `flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors ${
-                    isActive ? 'font-medium text-testo' : 'text-tenue hover:text-secondario'
+                    isActive ? 'font-medium text-dato' : 'text-tenue hover:text-secondario'
                   }`
                 }
               >

@@ -12,7 +12,7 @@ export function ErroreRotta() {
       </p>
       <Link
         to="/"
-        className="mt-6 inline-flex h-10 items-center rounded-full bg-testo px-5 text-sm font-medium text-fondo transition-opacity hover:opacity-90"
+        className="mt-6 inline-flex h-10 items-center rounded-full px-5 text-sm font-medium transition bg-primario text-su-primario hover:brightness-110 active:brightness-95"
       >
         Torna alle fantasquadre
       </Link>

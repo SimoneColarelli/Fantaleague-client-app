@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 const CARTELLA = 'public/icons';
-const FONDO: Rgb = [0x0b, 0x11, 0x20]; // --color-fondo
+const FONDO: Rgb = [0x0f, 0x1d, 0x2e]; // --color-fondo
 const CHIARO: Rgb = [0xf8, 0xfa, 0xfc]; // --color-testo
 const BLU: Rgb = [0x60, 0xa5, 0xfa]; // --color-dato
 

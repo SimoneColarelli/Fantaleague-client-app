@@ -171,7 +171,7 @@ export function BackupERipristino({ versione }: { versione: number }) {
         <a
           href="/api/admin/backup"
           download
-          className="inline-flex h-11 items-center justify-center rounded-full bg-testo px-5 text-sm font-medium text-fondo transition-colors hover:bg-white/85 active:bg-white/75"
+          className="inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-medium transition bg-primario text-su-primario hover:brightness-110 active:brightness-95"
         >
           Scarica il backup
         </a>

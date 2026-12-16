@@ -28,20 +28,22 @@
 }
 
 /*
- * Il tema scuro dell'app v1 (fondo #0b1120), con l'elevazione data solo dalla
- * luminosità: fondo, superficie, rialzo. Nessun bordo né ombra sulle card.
- * Il blu è l'unica tinta sui dati; pulsanti, schede e navigazione restano
- * neutri. Tutti i testi stanno sopra 4,5:1 sulle superfici in cui compaiono.
+ * Tema scuro sui riferimenti di Leghe Fantacalcio e Fantacalcio.it
+ * (docs/riprogettazione-ux-ui.md §2): fondo blu notte, riquadri e barre più
+ * scuri del fondo, quasi neri; campi e righe toccate più chiari. Nessun bordo
+ * né ombra sulle card. Il blu segna i dati più importanti e la voce attiva;
+ * i pulsanti principali sono pillole azzurre. Tutti i testi stanno sopra
+ * 4,5:1 sulle superfici in cui compaiono.
  */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-fondo: #0b1120;
-  --color-superficie: #131c2f;
-  --color-rialzo: #1c263b;
-  --color-attivo: #263149;
-  --color-linea: #1e293d;
-  --color-controllo: #3a4762;
+  --color-fondo: #0f1d2e;
+  --color-superficie: #020e19;
+  --color-rialzo: #16283d;
+  --color-attivo: #1f3550;
+  --color-linea: #15283a;
+  --color-controllo: #3a4f68;
   --color-spento: #64748b;
 
   --color-testo: #f8fafc;
@@ -49,6 +51,9 @@
   --color-tenue: #8e9ab0;
 
   --color-dato: #60a5fa;
+  --color-accento: #2f6fec;
+  --color-primario: #a9c4ff;
+  --color-su-primario: #0b1a33;
   --color-positivo: #34d399;
   --color-positivo-fondo: #0f2b25;
   --color-negativo: #f87171;
@@ -106,6 +111,18 @@
 
 .pannello::backdrop {
   background: rgb(2 6 16 / 0.7);
+}
+
+/* Pannello di una scelta (per esempio la fantasquadra): dagli schermi larghi sta al centro. */
+@media (min-width: 1024px) {
+  .pannello.pannello-scelta {
+    margin: auto;
+    width: 400px;
+    height: auto;
+    max-height: 80dvh;
+    border-radius: 20px;
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+  }
 }
 
 @media (min-width: 1024px) {

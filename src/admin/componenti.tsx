@@ -41,7 +41,7 @@ export function Sezione({
 type TonoPulsante = 'primario' | 'neutro' | 'pericolo' | 'piatto';
 
 const TONI_PULSANTE: Record<TonoPulsante, string> = {
-  primario: 'bg-testo text-fondo hover:bg-white/85 active:bg-white/75',
+  primario: 'bg-primario text-su-primario hover:brightness-110 active:brightness-95',
   neutro: 'bg-rialzo text-testo hover:bg-attivo active:bg-controllo',
   pericolo: 'bg-negativo-fondo text-negativo hover:bg-[#3b1d27] active:bg-[#46212d]',
   piatto: 'text-secondario hover:bg-rialzo hover:text-testo active:bg-attivo',

@@ -110,3 +110,17 @@ export const IconaIndietro = (p: PropsIcona) => (
     <path d="m15 6-6 6 6 6" />
   </Icona>
 );
+
+/** Cerchio con la spunta: qualcosa in regola. */
+export const IconaFatto = (p: PropsIcona) => (
+  <Icona {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m8.3 12.2 2.5 2.5 4.9-5.2" />
+  </Icona>
+);
+
+export const IconaSpunta = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icona>
+);

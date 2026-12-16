@@ -13,7 +13,7 @@ export function TitoloPagina({
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-tight">{titolo}</h1>
+        <h1 className="text-[28px] leading-9 font-bold tracking-tight">{titolo}</h1>
         {sottotitolo && <div className="mt-1 text-sm text-secondario">{sottotitolo}</div>}
       </div>
       {azioni && <div className="flex shrink-0 items-center gap-2">{azioni}</div>}

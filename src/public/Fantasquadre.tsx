@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { messaggioErrore } from '../dati/api';
 import { useLega } from '../dati/useLega';
 import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
-import { useSchermoMedio } from '../ui/useSchermo';
-import { RigheGiocatori, TabellaGiocatori } from './giocatori/elenco';
+import { Selettore } from '../ui/Selettore';
+import { ListaGiocatori } from './giocatori/ListaGiocatori';
 import { SchedaGiocatore, useGiocatoreAperto } from './giocatori/SchedaGiocatore';
-import { Esito, PrestitiPalmares, RosaInCaselle, SchedeSquadre, Valori } from './fantasquadre/componenti';
+import { BarraValori, Intestazione, Palmares, RosaInCaselle } from './fantasquadre/componenti';
 
 const CHIAVE_SQUADRA = 'magic-fantaleague:squadra';
 
@@ -21,8 +21,8 @@ function squadraRicordata(): number | null {
 export function Fantasquadre() {
   const { query, lega } = useLega();
   const [params] = useSearchParams();
+  const naviga = useNavigate();
   const giocatore = useGiocatoreAperto();
-  const schermoMedio = useSchermoMedio();
 
   const richiesta = Number(params.get('squadra')) || squadraRicordata();
   const vista = lega?.squadre.find((q) => q.squadra.id === richiesta) ?? lega?.squadre[0];
@@ -52,44 +52,61 @@ export function Fantasquadre() {
     return <TitoloPagina titolo="Fantasquadre" sottotitolo="Nessuna fantasquadra attiva." />;
   }
 
-  const Elenco = schermoMedio ? TabellaGiocatori : RigheGiocatori;
+  const id = vista.squadra.id;
+  // Di proprietà: i giocatori con un contratto della squadra, anche fuori dalla Serie A o prestati.
+  const diProprieta = [...vista.lista.filter((g) => g.contratto.fantasquadraId === id), ...vista.prestatiAltrove];
+  const presiInPrestito = vista.lista.filter((g) => g.contratto.fantasquadraId !== id);
 
   return (
     <div>
-      <SchedeSquadre squadre={lega.squadre} sceltaId={vista.squadra.id} />
+      <Selettore
+        etichetta="Fantasquadra"
+        valore={String(id)}
+        opzioni={lega.squadre.map(({ squadra }) => ({ valore: String(squadra.id), testo: squadra.nome }))}
+        onCambia={(v) => void naviga(`/?squadra=${v}`, { replace: true })}
+        className="lg:max-w-sm"
+      />
 
-      <div className="mt-6 space-y-4">
-        <TitoloPagina
-          titolo={vista.squadra.nome}
-          sottotitolo={<Esito vista={vista} mercatoAperto={lega.mercatoAperto} />}
-        />
-        <Valori vista={vista} medie={lega.medie} />
-        <div className="grid gap-4 lg:grid-cols-6">
-          <RosaInCaselle
-            vista={vista}
-            parametri={lega.parametri}
-            mercatoAperto={lega.mercatoAperto}
-            className="lg:col-span-4"
-          />
-          <PrestitiPalmares vista={vista} className="lg:col-span-2" />
-        </div>
+      <div className="mt-5">
+        <Intestazione vista={vista} parametri={lega.parametri} mercatoAperto={lega.mercatoAperto} />
       </div>
 
-      <section aria-labelledby="titolo-giocatori" className="mt-10">
-        <h2 id="titolo-giocatori" className="mb-3 text-base font-semibold">
-          Giocatori in lista <span className="num font-normal text-tenue">{vista.lista.length}</span>
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <BarraValori vista={vista} />
+        <RosaInCaselle vista={vista} parametri={lega.parametri} />
+      </div>
+
+      <section aria-labelledby="titolo-giocatori" className="mt-8">
+        <h2 id="titolo-giocatori" className="mb-1 text-lg font-semibold">
+          Giocatori di proprietà <span className="num font-normal text-tenue">{diProprieta.length}</span>
         </h2>
-        <Elenco voci={vista.lista} lega={lega} squadraId={vista.squadra.id} perRuolo onApri={giocatore.apri} />
+        <ListaGiocatori
+          voci={diProprieta}
+          lega={lega}
+          squadraId={id}
+          etichetta={`Giocatori di proprietà di ${vista.squadra.nome}`}
+          onApri={giocatore.apri}
+        />
       </section>
 
-      {vista.prestatiAltrove.length > 0 && (
-        <section aria-labelledby="titolo-prestati" className="mt-10">
-          <h2 id="titolo-prestati" className="mb-3 text-base font-semibold">
-            Prestati ad altre squadre <span className="num font-normal text-tenue">{vista.prestatiAltrove.length}</span>
+      {presiInPrestito.length > 0 && (
+        <section aria-labelledby="titolo-prestiti" className="mt-8">
+          <h2 id="titolo-prestiti" className="mb-1 text-lg font-semibold">
+            In prestito da altre squadre <span className="num font-normal text-tenue">{presiInPrestito.length}</span>
           </h2>
-          <Elenco voci={vista.prestatiAltrove} lega={lega} onApri={giocatore.apri} />
+          <ListaGiocatori
+            voci={presiInPrestito}
+            lega={lega}
+            squadraId={id}
+            etichetta={`Giocatori in prestito a ${vista.squadra.nome}`}
+            onApri={giocatore.apri}
+          />
         </section>
       )}
+
+      <div className="mt-8">
+        <Palmares vista={vista} />
+      </div>
 
       <SchedaGiocatore lega={lega} id={giocatore.id} onChiudi={giocatore.chiudi} />
     </div>
@@ -100,18 +117,14 @@ export function Fantasquadre() {
 function Caricamento() {
   return (
     <div aria-busy="true" aria-label="Caricamento delle fantasquadre">
-      <div className="flex h-11 items-center gap-6 border-b border-linea">
-        {['w-24', 'w-28', 'w-20', 'w-24'].map((w, i) => (
-          <Barra key={i} className={`h-4 ${w}`} />
-        ))}
+      <div className="h-14 rounded-full bg-superficie lg:max-w-sm" />
+      <div className="mt-5 flex items-center justify-between">
+        <Barra className="h-8 w-48" />
+        <Barra className="h-10 w-14" />
       </div>
-      <div className="mt-6 space-y-4">
-        <Barra className="h-7 w-48" />
-        <Barra className="h-5 w-72 max-w-full" />
-        <div className="grid grid-cols-2 gap-px rounded-2xl bg-superficie p-5 md:grid-cols-3">
-          <Barra className="col-span-2 h-10 w-24 md:col-span-1" />
-        </div>
-        <div className="h-48 rounded-2xl bg-superficie" />
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="h-[104px] rounded-3xl bg-superficie" />
+        <div className="h-[132px] rounded-3xl bg-superficie" />
       </div>
     </div>
   );

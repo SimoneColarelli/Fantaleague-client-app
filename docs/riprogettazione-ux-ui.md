@@ -1,0 +1,188 @@
+# Riprogettazione UX/UI: analisi e proposte
+
+Analisi del 16/12/2026 per la fase «UX» del piano (§12 di `progettazione-v2.md`). Parte da tre cose:
+
+- le indicazioni dell'utente in `restyling ux-ui.txt`;
+- gli screen di riferimento delle app di Fantacalcio.it (`screen home`, `screen lista giocatori`) e di Leghe Fantacalcio (`screen leghefantacalcio 1–5`);
+- un giro di tutte le pagine attuali, sito pubblico e area admin, sul telefono (375 px), con `npm run dev:prova`.
+
+L'app resta pensata prima per il telefono. Il desktop usa gli stessi componenti, più larghi (§5).
+
+Niente di questo documento è ancora nel codice: si parte dopo l'ok dell'utente, un passo alla volta (§7).
+
+## 1. Cosa prendiamo dai riferimenti
+
+| Elemento | Dove si vede | Come lo usiamo |
+|---|---|---|
+| Selettore a tutta larghezza, scuro e arrotondato, con la freccia | Leghe 1 («Campionato 26/27») | Scelta della fantasquadra, al posto delle schede; filtri delle pagine |
+| Barra dei numeri: riquadro scuro, colonne divise da righe verticali, numero grande e etichetta sotto | Leghe 1 (Posizione, Punti, Partite, Pt. Totali) | FM, valore rosa e patrimonio; i numeri della rosa nell'admin |
+| Righe dei giocatori: nome in grassetto, squadra in grigio, ruoli in cerchietti colorati; a destra colonne di numeri con l'ultima in blu e in evidenza | Fantacalcio.it, lista giocatori | Tutte le liste di giocatori, senza la foto |
+| Intestazione delle colonne in piccolo e in grigio, con la freccia sulla colonna ordinata | Fantacalcio.it, lista giocatori | Liste dei giocatori, ordinabili toccando la colonna |
+| Controllo a segmenti: pillola con la voce attiva piena in blu | Fantacalcio.it, lista giocatori | Scelte a 2–3 voci: stato dei giocatori, Scambio/Valore nei simulatori |
+| Elenco di impostazioni a gruppi: riquadri molto arrotondati, icona colorata in un quadrato, etichetta e valore a destra | Leghe 5 (Opzioni di lega) | Impostazioni e scorciatoie dell'area admin |
+| Pagina di dettaglio con freccia indietro, voci in riquadri, interruttori e «Salva» a pillola in fondo | Leghe 2 (Calcolo) | Ogni sezione delle Impostazioni |
+| Riga squadra con FM a destra (rosso se 0) e pulsanti − / + | Leghe 3–4 (Gestione crediti) | Movimento FM nell'admin |
+| Navigazione in basso con icona ed etichetta, la voce attiva in blu | Tutti | Navigazione del sito e dell'admin |
+
+## 2. Base grafica comune
+
+Va fatta per prima, perché tutte le pagine la usano.
+
+- **Colori.** Restano il fondo blu notte e il blu dei dati. Come in Leghe, i riquadri e le barre diventano *più scuri* del fondo, quasi neri, invece che più chiari come oggi. Il blu acceso di Fantacalcio.it segna la voce attiva, il segmento scelto e il numero più importante di ogni riga.
+- **Pulsanti principali** a pillola, pieni in azzurro chiaro con il testo blu notte, come «Modifica crediti a tutti» in Leghe. I pulsanti secondari sono pillole scure.
+- **Riquadri** con angoli molto arrotondati (circa 24 px), senza bordi.
+- **Titoli** più grandi e in grassetto: il titolo della pagina passa da 22 a circa 28 px.
+- **Navigazione in basso:** icona con etichetta, la voce attiva in blu invece che in bianco.
+- **Ruoli Mantra in cerchietti colorati**, con i colori di Fantacalcio.it:
+  - Por in giallo;
+  - Dc, Dd, Ds e B in verde;
+  - E, M e C in blu;
+  - T e W in viola;
+  - A e Pc in rosso.
+
+  Un giocatore ha da 1 a 3 ruoli: oggi 141 ne hanno uno, 129 due e 10 tre. Il ruolo classico (P, D, C, A) sparisce dalle pagine pubbliche e dalle liste dell'admin.
+- **Scheda dal basso** (quella che oggi si apre sul giocatore), usata anche per il selettore della fantasquadra.
+
+## 3. Sito pubblico
+
+### 3.1 Fantasquadre (la home)
+
+Dall'alto in basso, sul telefono:
+
+```
+┌─────────────────────────────────────┐
+│ ⚽ Magic League              📖  🔒  │  barra in alto (com'è oggi)
+│ ┌─────────────────────────────────┐ │
+│ │ Zarro Team                    ⌄ │ │  selettore della fantasquadra
+│ └─────────────────────────────────┘ │
+│ Zarro Team  ✓ Rosa in regola    2/2 │  nome, esito, cambi
+│                              cambi  │
+│ ┌──────────┬───────────┬──────────┐ │
+│ │    6     │    994    │   1000   │ │  barra dei valori
+│ │   FM     │ Valore r. │ Patrim.  │ │
+│ └──────────┴───────────┴──────────┘ │
+│ Rosa e convocati              35/35 │
+│ ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯ │  una sola fila, senza ruoli
+│ ■ 30 convocati  ■ 5 non conv.  □ 0  │
+│                                     │
+│ Giocatore          Scad.  Dq Valore │  intestazione delle colonne
+│ Thuram             2030   +3   210  │
+│ Inter                               │
+│ (T)(A)                              │
+│ ─────────────────────────────────── │
+└─────────────────────────────────────┘
+```
+
+**Indicazioni dell'utente, come le realizzo:**
+
+- **Selettore al posto delle schede.** Il riquadro a tutta larghezza mostra la squadra scelta. Toccandolo si apre dal basso l'elenco delle 6 fantasquadre. L'app continua a riaprirsi sull'ultima squadra guardata.
+- **Sotto il nome non c'è più la frase sulla rosa.** L'esito diventa un'etichetta accanto al nome:
+  - ✓ verde «Rosa in regola»;
+  - ⚠ gialla «Rosa in eccesso» se i giocatori in rosa superano il massimo, oggi 35. Il limite si prende dai parametri, così segue un eventuale cambio.
+- **Cambi dei convocati a destra, sulla riga del nome,** ben visibili: «2/2», «1/2» o «0/2» con «cambi» sotto. Durante il mercato mostra «∞». Su due righe ci sta anche con il nome più lungo («Real Marcuccio») e l'etichetta.
+- **FM, valore rosa e patrimonio** vanno nella barra come in Leghe 1.
+- **Rosa e convocati.** Resta la grafica a caselle, in una sola fila senza la divisione per ruolo:
+  - prima i convocati in blu, poi i non convocati in grigio, poi i posti liberi tratteggiati;
+  - restano il conteggio «35/35» e la legenda;
+  - spariscono cambi dei convocati, portieri, limiti della rosa e limiti dei convocati.
+- **Lista dei giocatori di proprietà,** cioè con un contratto con la squadra: compresi quelli fuori dalla Serie A e quelli prestati ad altre squadre. Non è più divisa per ruolo.
+- **Righe come nella lista di Fantacalcio.it, senza foto.** A sinistra il nome, sotto la squadra di Serie A, sotto i ruoli Mantra. A destra tre colonne:
+  - scadenza;
+  - dq;
+  - valore di svincolo, in blu e in grassetto.
+- **Scadenza:** basta l'anno («2030»), perché tutti i 280 contratti scadono il 30 giugno.
+
+**Le mie proposte per quello che le indicazioni non dicono:**
+
+- **Stato del giocatore nella riga:** una piccola etichetta dopo la squadra di Serie A. Le etichette sono «Non convocato», «Fuori Serie A» e «In prestito a Bayern Muten». Un convocato non ha etichetta.
+- **Ordine della lista:**
+  - di base, per ruolo Mantra (Por, Dc, Dd, Ds, B, E, M, C, T, W, A, Pc, guardando il primo ruolo), poi per valore;
+  - toccando Scad., Dq o Valore si ordina per quella colonna, con la freccia come nel riferimento.
+- **Toccare una riga** apre la scheda del giocatore, come oggi.
+
+Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi sulla rosa, la media della lega e il palmarès.
+
+### 3.2 Giocatori
+
+- Le righe sono le stesse della home. Sotto il nome c'è anche la fantasquadra: «Roma · Zarro Team».
+- **Filtri:**
+  - Tutti/Convocati/Non convocati/In prestito diventa un controllo a segmenti;
+  - fantasquadra e ruolo diventano selettori a pillola;
+  - il filtro del ruolo usa i ruoli Mantra al posto di P/D/C/A.
+- L'ordinamento si sceglie toccando la colonna; il menu «Valore più alto» sparisce.
+- La ricerca resta in alto, a pillola.
+
+### 3.3 Scheda del giocatore
+
+- In alto: nome, squadra di Serie A e ruoli Mantra in cerchietti.
+- Sotto, una barra come quella della home con valore di svincolo, quotazione e dq.
+- Poi i dettagli del contratto in un riquadro a voci (fantasquadra, acquisto, fascia, scadenza, prolungamento) e lo storico, come oggi.
+
+### 3.4 Operazioni
+
+- I filtri diventano selettori a pillola: stagione, squadra e tipo.
+- Le card restano divise per mese. Il ruolo classico accanto al nome diventa i cerchietti Mantra, e «valore → prezzo» si allinea alle colonne come nelle liste.
+
+### 3.5 Simulatori
+
+- Scambio/Valore giocatore diventa il controllo a segmenti blu.
+- I campi diventano selettori a pillola.
+- Il risultato della simulazione va in una barra come quella della home: FM prima e dopo, valore prima e dopo.
+
+### 3.6 Regolamento
+
+- Funziona già bene: ricerca e indice diventano pillole come nelle altre pagine.
+- Il testo resta com'è.
+
+## 4. Area admin
+
+- **Accesso:** com'è oggi, con il marchio completo e il pulsante a pillola.
+- **Home:**
+  - la card del mercato resta in cima, con il pulsante a pillola;
+  - sotto, le scorciatoie (Convocati e Serie A, Operazioni, Aggiornamento dal listone, Backup, Regolamento) diventano un elenco a gruppi come «Opzioni di lega», ognuna con un'icona colorata;
+  - l'esito delle rose resta in evidenza in alto.
+- **Rose:**
+  - stesso selettore della home pubblica al posto delle schede;
+  - una barra con In rosa (35/35), Convocati (30/30), Portieri convocati (2/2) e Cambi (0/2);
+  - le righe hanno i ruoli Mantra, senza i gruppi per ruolo, e gli interruttori Serie A e Conv. in azzurro chiaro come in Leghe 2.
+- **Operazioni:**
+  - la scelta del tipo diventa un elenco con icone (Scambio, Prestiti, Svincolo, Prolungamento, Fine prestito, Movimento FM, Aggiornamento) al posto delle pillole che scorrono di lato;
+  - il movimento FM prende la riga di Leghe 3–4: la squadra con i suoi FM a destra, l'importo con i pulsanti − / +;
+  - le ultime operazioni restano sotto, con «Annulla» sulla più recente.
+- **Impostazioni:**
+  - diventano un elenco come «Opzioni di lega»: Parametri (con il riassunto a destra, per esempio «Rosa 23–35»), Fasce, Fantasquadre, Regolamento, Backup e ripristino;
+  - ognuna apre la sua pagina con la freccia indietro e «Salva» a pillola in fondo, come Leghe 2.
+
+## 5. Desktop
+
+- Resta la barra laterale con il logotipo.
+- Le pagine usano gli stessi componenti, centrati e più larghi.
+- Le liste dei giocatori diventano tabelle con le stesse colonne, più quotazione e acquisto, che sul telefono non ci stanno.
+- Nella home, barra dei valori e rosa stanno affiancate.
+
+## 6. Punti da decidere
+
+Per ognuno c'è una proposta. L'utente le ha accettate tutte il 16/12/2026.
+
+1. **Giocatori presi in prestito da altre squadre.** Sono nella rosa e nei convocati, ma non sono di proprietà, quindi non entrano nella lista.
+   *Proposta:* una sezione corta «In prestito da altre squadre» sotto la lista, con le stesse righe e la squadra proprietaria.
+2. **Altri problemi della rosa** oltre all'eccesso: rosa sotto il minimo, convocati fuori dai limiti, pochi portieri.
+   *Proposta:* stessa etichetta gialla con un testo corto per il primo problema («Rosa incompleta», «Convocati da sistemare», «Pochi portieri»). Toccandola si legge l'avviso completo.
+3. **Etichetta durante il mercato.** Le regole della rosa valgono solo a mercato chiuso.
+   *Proposta:* nessuna etichetta a mercato aperto; i cambi mostrano «∞».
+4. **Confronto con la media di lega** (oggi «−75,5% sulla media di 24,5»).
+   *Proposta:* tenerlo nella barra, piccolo e colorato sotto l'etichetta, senza la media.
+5. **Prestiti e palmarès.** Il riquadro di oggi sparisce: i prestiti si vedono già nella lista.
+   *Proposta:* il palmarès diventa una riga in fondo alla pagina («0 campionati · 0 coppe · 0 supercoppe»).
+6. **Movimento FM nell'admin.** In Leghe si cambiano i crediti di tutte le squadre insieme; oggi il nostro movimento riguarda una squadra alla volta.
+   *Proposta:* prendere solo l'aspetto della riga, senza cambiare cosa fa l'operazione.
+
+## 7. Ordine di lavoro
+
+Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desktop, e si fa vedere all'utente prima del commit.
+
+1. Base grafica comune (§2). *Fatta il 16/12/2026.*
+2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
+3. Giocatori e scheda del giocatore (§3.2–3.3).
+4. Operazioni, Simulatori e Regolamento (§3.4–3.6).
+5. Area admin (§4).
