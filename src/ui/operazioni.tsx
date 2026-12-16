@@ -1,6 +1,7 @@
-// Scheda di un'operazione (§8): squadre, giocatori con i valori prima → dopo,
-// FM, clausole e dettagli. La usano le Operazioni pubbliche, l'elenco e le
-// anteprime dell'area admin.
+// Scheda di un'operazione (§8): tipo e data in alto, poi una colonna per
+// fantasquadra con i giocatori, i ruoli Mantra, il nuovo valore e gli FM pagati
+// o ricevuti; in fondo clausole e dettagli. La usano le Operazioni pubbliche,
+// l'elenco e le anteprime dell'area admin.
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -8,6 +9,7 @@ import { messaggioErrore } from '../dati/api';
 import { queryOperazione } from '../dati/query';
 import type { DettagliAggiornamento, OperazioneApi, RigaOperazioneApi, TipoOperazione } from '../shared/api';
 import { Barra } from './comuni';
+import { RuoliMantra } from './RuoliMantra';
 import { conSegno, data, numero } from './formato';
 
 export const NOMI_TIPI: Record<TipoOperazione, string> = {
@@ -48,12 +50,6 @@ export function cambiAnagrafica(dettagli: unknown): string[] {
   return voci;
 }
 
-/** Scadenza come mese e anno: 2030-06-30 → "06/2030". */
-function meseAnno(d: string): string {
-  const [anno, mese] = d.split('-');
-  return `${mese}/${anno}`;
-}
-
 interface Contesto {
   nomi: Map<number, string>;
   onApriGiocatore?: (giocatoreId: number) => void;
@@ -76,201 +72,222 @@ export interface PropsCardOperazione extends Contesto {
 export function CardOperazione({ op, piede, livello = 3, rialzata = false, ...ctx }: PropsCardOperazione) {
   const Titolo = livello === 2 ? 'h2' : 'h3';
   return (
-    <article className={`rounded-2xl p-4 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
-      <header>
-        <div className="flex items-baseline justify-between gap-3">
-          <Titolo className="text-[15px] font-semibold">{NOMI_TIPI[op.tipo]}</Titolo>
-          <time dateTime={op.data} className="num flex-none text-xs text-tenue">
-            {data(op.data)}
-          </time>
-        </div>
-        <p className="mt-0.5 text-sm text-secondario">{squadre(op, ctx)}</p>
+    <article className={`rounded-3xl p-5 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
+      <header className="flex items-baseline justify-between gap-3">
+        <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{NOMI_TIPI[op.tipo]}</Titolo>
+        <time dateTime={op.data} className="num flex-none text-sm text-tenue">
+          {data(op.data)}
+        </time>
       </header>
+      {isAggiornamento(op.tipo) && (
+        <p className="mt-1 text-sm text-secondario">
+          {op.numeroRighe === 1 ? '1 giocatore cambia' : `${numero(op.numeroRighe)} giocatori cambiano`}
+        </p>
+      )}
 
-      <div className="mt-3 space-y-3">
-        <Corpo op={op} ctx={ctx} />
-        <Fm op={op} ctx={ctx} />
-        {op.clausoleDettagli && (
-          <div className={`rounded-xl px-3 py-2 ${rialzata ? 'bg-attivo' : 'bg-rialzo'}`}>
-            <p className="text-xs text-tenue">Clausole e dettagli</p>
-            <p className="mt-0.5 text-sm whitespace-pre-line">{op.clausoleDettagli}</p>
-          </div>
+      <div className="mt-4">
+        {op.righe === null ? (
+          <RigheDaCaricare op={op} ctx={ctx} rialzata={rialzata} />
+        ) : (
+          <Colonne op={op} righe={op.righe} ctx={ctx} rialzata={rialzata} />
         )}
       </div>
+
+      {op.clausoleDettagli && (
+        <div className={`mt-4 rounded-2xl px-4 py-3 ${rialzata ? 'bg-attivo' : 'bg-rialzo'}`}>
+          <p className="text-xs text-tenue">Clausole e dettagli</p>
+          <p className="mt-0.5 text-sm whitespace-pre-line">{op.clausoleDettagli}</p>
+        </div>
+      )}
       {piede && <div className="mt-4">{piede}</div>}
     </article>
   );
 }
 
-function squadre(op: OperazioneApi, ctx: Contesto): string {
-  const a = nomeSquadra(ctx, op.fantasquadraAId);
-  const b = nomeSquadra(ctx, op.fantasquadraBId);
-  if (op.tipo === 'fine_prestito') return `${b} → ${a}`;
-  if (isAggiornamento(op.tipo)) {
-    return op.numeroRighe === 1 ? '1 giocatore cambia' : `${numero(op.numeroRighe)} giocatori cambiano`;
-  }
-  return a && b ? `${a} ⇄ ${b}` : a || b;
+/** Cosa fa la squadra della colonna, sotto il suo nome. */
+const AZIONI: Partial<Record<TipoOperazione, string>> = {
+  asta: 'acquista',
+  scambio_definitivo: 'riceve',
+  scambio_prestiti: 'riceve in prestito',
+  svincolo: 'svincola',
+  prolungamento: 'prolunga',
+  fine_prestito: 'riprende',
+  scadenze_contratti: 'contratti scaduti',
+};
+
+interface Colonna {
+  id: number;
+  righe: RigaOperazioneApi[];
+  /** Somma dei movimenti FM della squadra: negativa se paga, positiva se riceve. */
+  fm: number;
 }
 
-function Corpo({ op, ctx }: { op: OperazioneApi; ctx: Contesto }) {
-  if (op.tipo === 'movimento_fm') {
-    const importo = op.movimentiFm[0]?.importo ?? op.fmImporto ?? 0;
-    return (
-      <p className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-sm">{op.etichetta}</span>
-        <span className={`num flex-none text-base font-semibold ${importo < 0 ? 'text-negativo' : 'text-positivo'}`}>
-          {conSegno(importo)} FM
-        </span>
-      </p>
-    );
-  }
-  if (op.righe === null) return <RigheDaCaricare op={op} ctx={ctx} />;
-  return <Righe op={op} righe={op.righe} ctx={ctx} />;
-}
-
-function Righe({ op, righe, ctx }: { op: OperazioneApi; righe: RigaOperazioneApi[]; ctx: Contesto }) {
-  const perSquadra = (
-    titolo: (id: number) => string,
-    legenda: string | null,
-    valore: (r: RigaOperazioneApi) => ReactNode,
-    nota?: (r: RigaOperazioneApi) => ReactNode,
-  ) => {
-    const ordine = [op.fantasquadraAId, op.fantasquadraBId].filter((id): id is number => id !== null);
-    const gruppi = new Map<number, RigaOperazioneApi[]>();
-    for (const r of righe) {
-      const id = r.aFantasquadraId ?? r.daFantasquadraId ?? 0;
-      gruppi.set(id, [...(gruppi.get(id) ?? []), r]);
-    }
-    const ids = [...gruppi.keys()].sort((x, y) => ordine.indexOf(x) - ordine.indexOf(y));
-    return (
-      <div className="space-y-3">
-        {ids.map((id) => (
-          <Gruppo key={id} titolo={titolo(id)} legenda={legenda}>
-            {gruppi.get(id)!.map((r, i) => (
-              <Riga key={`${r.giocatoreId}-${i}`} r={r} ctx={ctx} valore={valore(r)} nota={nota?.(r)} />
-            ))}
-          </Gruppo>
-        ))}
-      </div>
-    );
+/**
+ * Una colonna per squadra: i giocatori che riceve (o che lascia, per svincoli
+ * e scadenze) e gli FM. Prima le squadre A e B dell'operazione, poi le altre;
+ * i giocatori senza contratto (aggiornamenti) in fondo.
+ */
+function colonneDi(op: OperazioneApi, righe: RigaOperazioneApi[]): Colonna[] {
+  const perId = new Map<number, Colonna>();
+  const colonna = (id: number) => {
+    let c = perId.get(id);
+    if (!c) perId.set(id, (c = { id, righe: [], fm: 0 }));
+    return c;
   };
+  for (const r of righe) colonna(r.aFantasquadraId ?? r.daFantasquadraId ?? 0).righe.push(r);
+  for (const m of op.movimentiFm) colonna(m.fantasquadraId).fm += m.importo;
+  const ordine = [op.fantasquadraAId, op.fantasquadraBId];
+  const posizione = (id: number) => {
+    const i = ordine.indexOf(id);
+    return id === 0 ? Infinity : i < 0 ? ordine.length + id : i;
+  };
+  return [...perId.values()].sort((a, b) => posizione(a.id) - posizione(b.id));
+}
 
-  switch (op.tipo) {
-    case 'scambio_definitivo':
-      return perSquadra(
-        (id) => `Passano a ${nomeSquadra(ctx, id)}`,
-        'valore → prezzo',
-        (r) => (
-          <>
-            <span className="text-secondario">{numero(r.prima?.valoreSvincolo ?? 0)} → </span>
-            <span className="font-semibold">{numero(r.dopo?.prezzoAcquisto ?? 0)}</span>
-          </>
-        ),
-        (r) => {
-          const d = r.dettagli as { quotazioneUsata?: number; riscatto?: boolean } | null;
-          const parti = [
-            d?.quotazioneUsata !== undefined ? `quotazione ${d.quotazioneUsata}` : null,
-            d?.riscatto ? 'riscatto dal prestito' : null,
-          ];
-          return parti.filter(Boolean).join(' · ') || null;
-        },
-      );
-    case 'scambio_prestiti':
-      return perSquadra(
-        (id) => `In prestito a ${nomeSquadra(ctx, id)}`,
-        null,
-        (r) => `fino al ${data(String((r.dettagli as { dataFine?: string } | null)?.dataFine ?? ''))}`,
-        (r) => `da ${nomeSquadra(ctx, r.daFantasquadraId)}`,
-      );
-    case 'svincolo':
-      return perSquadra(
-        (id) => `Svincolati da ${nomeSquadra(ctx, id)}`,
-        'incasso',
-        (r) => <span className="text-positivo">+{numero(r.prima?.valoreSvincolo ?? 0)} FM</span>,
-      );
-    case 'prolungamento':
-      return (
-        <Gruppo titolo={null} legenda="scadenza">
-          {righe.map((r, i) => (
-            <Riga
-              key={i}
-              r={r}
-              ctx={ctx}
-              valore={
-                <>
-                  <span className="text-secondario">{meseAnno(r.prima?.scadenza ?? '')} → </span>
-                  <span className="font-semibold">{meseAnno(r.dopo?.scadenza ?? '')}</span>
-                </>
-              }
-            />
+function Colonne({
+  op,
+  righe,
+  ctx,
+  rialzata,
+}: {
+  op: OperazioneApi;
+  righe: RigaOperazioneApi[];
+  ctx: Contesto;
+  rialzata: boolean;
+}) {
+  const colonne = colonneDi(op, righe);
+  // Colonne a metà larghezza, anche quando la squadra è una sola: il valore resta accanto al nome.
+  // Gli aggiornamenti (righe con "prima → dopo") e i movimenti FM (solo la causale) vanno a tutta larghezza.
+  const affiancate = !isAggiornamento(op.tipo) && op.tipo !== 'movimento_fm';
+  // Una linea verticale divide le due colonne di ogni riga della griglia.
+  const linea = rialzata ? '[&>*:nth-child(even)]:border-attivo' : '[&>*:nth-child(even)]:border-linea';
+  return (
+    <div
+      className={
+        affiancate
+          ? `grid grid-cols-2 gap-x-4 gap-y-5 [&>*:nth-child(even)]:border-l [&>*:nth-child(even)]:pl-4 ${linea}`
+          : 'space-y-5'
+      }
+    >
+      {/* La colonna di destra è allineata a destra, a specchio di quella di sinistra. */}
+      {colonne.map((c, i) => (
+        <ColonnaSquadra key={c.id} colonna={c} op={op} ctx={ctx} destra={affiancate && i % 2 === 1} />
+      ))}
+    </div>
+  );
+}
+
+function ColonnaSquadra({
+  colonna,
+  op,
+  ctx,
+  destra,
+}: {
+  colonna: Colonna;
+  op: OperazioneApi;
+  ctx: Contesto;
+  destra: boolean;
+}) {
+  const azione = AZIONI[op.tipo];
+  return (
+    <section
+      className={`min-w-0 ${destra ? 'text-right' : ''}`}
+      aria-label={colonna.id === 0 ? 'Senza contratto' : nomeSquadra(ctx, colonna.id)}
+    >
+      <p className="truncate text-[15px] leading-5 font-semibold">
+        {colonna.id === 0 ? 'Senza contratto' : nomeSquadra(ctx, colonna.id)}
+      </p>
+      {azione && colonna.righe.length > 0 && <p className="text-xs text-tenue">{azione}</p>}
+
+      {colonna.righe.length > 0 && (
+        // Due colonne condivise da tutte le righe: i nomi, larghi quanto il più lungo, e subito
+        // accanto valore e quotazione, allineati tra loro. A specchio nella colonna di destra.
+        <ul
+          className={`mt-3 grid gap-x-3 gap-y-3 ${
+            destra
+              ? 'grid-cols-[auto_minmax(0,max-content)] justify-end'
+              : 'grid-cols-[minmax(0,max-content)_auto] justify-start'
+          }`}
+        >
+          {colonna.righe.map((r, i) => (
+            <Riga key={`${r.giocatoreId}-${i}`} r={r} op={op} ctx={ctx} destra={destra} />
           ))}
-        </Gruppo>
-      );
-    case 'fine_prestito':
-      return (
-        <Gruppo titolo={null} legenda={null}>
-          {righe.map((r, i) => {
-            const d = r.dettagli as { motivo?: string; dataInizio?: string; dataFine?: string } | null;
-            return (
-              <Riga
-                key={i}
-                r={r}
-                ctx={ctx}
-                valore={d?.motivo === 'anticipata' ? 'fine anticipata' : `finito il ${data(d?.dataFine ?? op.data)}`}
-                nota={`torna a ${nomeSquadra(ctx, r.aFantasquadraId)}`}
-              />
-            );
-          })}
-        </Gruppo>
-      );
+        </ul>
+      )}
+      {op.tipo === 'movimento_fm' && op.etichetta && <p className="mt-1 text-sm text-secondario">{op.etichetta}</p>}
+      {colonna.fm !== 0 && (
+        <p className={`num mt-3 text-base font-bold ${colonna.fm < 0 ? 'text-negativo' : 'text-positivo'}`}>
+          {conSegno(colonna.fm)} <span className="text-sm font-semibold">fm</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
+const anno = (d: string | undefined) => (d ?? '').slice(0, 4);
+
+/** Il valore a destra del giocatore e la nota sotto i ruoli, secondo il tipo di operazione. */
+function valoreENota(r: RigaOperazioneApi, op: OperazioneApi, ctx: Contesto): { valore: ReactNode; nota: ReactNode } {
+  const stato = r.dopo ?? r.prima;
+  const valore = stato ? numero(stato.valoreSvincolo) : null;
+  switch (op.tipo) {
+    case 'scambio_definitivo': {
+      const d = r.dettagli as { riscatto?: boolean } | null;
+      return { valore, nota: d?.riscatto ? 'riscatto dal prestito' : null };
+    }
+    case 'scambio_prestiti': {
+      const d = r.dettagli as { dataFine?: string } | null;
+      return { valore, nota: d?.dataFine ? `fino al ${data(d.dataFine)}` : null };
+    }
+    case 'prolungamento':
+      return { valore, nota: `scadenza ${anno(r.prima?.scadenza)} → ${anno(r.dopo?.scadenza)}` };
+    case 'fine_prestito': {
+      const d = r.dettagli as { motivo?: string; dataFine?: string } | null;
+      const quando = d?.motivo === 'anticipata' ? 'fine anticipata' : `finito il ${data(d?.dataFine ?? op.data)}`;
+      return { valore, nota: `dal prestito a ${nomeSquadra(ctx, r.daFantasquadraId)} · ${quando}` };
+    }
+    case 'scadenze_contratti':
+      return { valore, nota: 'contratto scaduto' };
     case 'aggiornamento_totale':
     case 'aggiornamento_quotazioni':
-    case 'aggiornamento_serie_a': {
-      // Per squadra; chi non ha un contratto in fondo, con i soli cambi di Serie A e di anagrafica.
-      const campo = op.tipo === 'aggiornamento_totale' ? 'valoreSvincolo' : 'quotazione';
-      const principale = (r: RigaOperazioneApi) =>
-        op.tipo !== 'aggiornamento_serie_a' && r.prima && r.dopo && r.prima[campo] !== r.dopo[campo];
-      return perSquadra(
-        (id) => (id === 0 ? 'Senza contratto' : nomeSquadra(ctx, id)),
-        op.tipo === 'aggiornamento_serie_a' ? null : op.tipo === 'aggiornamento_totale' ? 'valore' : 'quotazione',
-        (r) => {
-          if (principale(r)) {
-            return (
-              <>
-                <span className="text-secondario">{numero(r.prima![campo])} → </span>
-                <span className="font-semibold">{numero(r.dopo![campo])}</span>
-              </>
-            );
-          }
-          const d = r.dettagli as DettagliAggiornamento | null;
-          if (d?.inSerieADopo === false) return <span className="text-negativo">fuori Serie A</span>;
-          if (d?.inSerieADopo === true) return <span className="text-positivo">in Serie A</span>;
-          return null;
-        },
-        (r) => {
-          const voci: string[] = [];
-          if (r.prima && r.dopo) {
-            if (campo !== 'quotazione' && r.prima.quotazione !== r.dopo.quotazione) {
-              voci.push(`quotazione ${numero(r.prima.quotazione)} → ${numero(r.dopo.quotazione)}`);
-            }
-            if (r.prima.dq !== r.dopo.dq) voci.push(`dq ${conSegno(r.prima.dq)} → ${conSegno(r.dopo.dq)}`);
-          }
-          const anagrafica = cambiAnagrafica(r.dettagli);
-          // La Serie A è già nel valore quando non c'è altro da mostrare.
-          voci.push(...(principale(r) ? anagrafica : anagrafica.filter((v) => !v.includes('Serie A'))));
-          return voci.join(' · ') || null;
-        },
-      );
-    }
+    case 'aggiornamento_serie_a':
+      return aggiornamento(r, op.tipo);
+    case 'asta':
+    case 'svincolo':
+      return { valore, nota: null };
     default:
-      return (
-        <Gruppo titolo={null} legenda={null}>
-          {righe.map((r, i) => (
-            <Riga key={i} r={r} ctx={ctx} valore={variazioni(r)} />
-          ))}
-        </Gruppo>
-      );
+      return { valore: null, nota: variazioni(r) || null };
   }
+}
+
+function aggiornamento(r: RigaOperazioneApi, tipo: TipoOperazione): { valore: ReactNode; nota: ReactNode } {
+  const campo = tipo === 'aggiornamento_totale' ? 'valoreSvincolo' : 'quotazione';
+  const principale = tipo !== 'aggiornamento_serie_a' && r.prima && r.dopo && r.prima[campo] !== r.dopo[campo];
+  const d = r.dettagli as DettagliAggiornamento | null;
+  let valore: ReactNode = null;
+  if (principale) {
+    valore = (
+      <>
+        <span className="text-sm font-normal text-tenue">{numero(r.prima![campo])} → </span>
+        {numero(r.dopo![campo])}
+      </>
+    );
+  } else if (d?.inSerieADopo === false) {
+    valore = <span className="text-sm text-negativo">fuori Serie A</span>;
+  } else if (d?.inSerieADopo === true) {
+    valore = <span className="text-sm text-positivo">in Serie A</span>;
+  }
+  const voci: string[] = [];
+  if (r.prima && r.dopo) {
+    if (campo !== 'quotazione' && r.prima.quotazione !== r.dopo.quotazione) {
+      voci.push(`quotazione ${numero(r.prima.quotazione)} → ${numero(r.dopo.quotazione)}`);
+    }
+    if (r.prima.dq !== r.dopo.dq) voci.push(`dq ${conSegno(r.prima.dq)} → ${conSegno(r.dopo.dq)}`);
+  }
+  const anagrafica = cambiAnagrafica(r.dettagli);
+  // La Serie A è già nel valore quando non c'è altro da mostrare.
+  voci.push(...(principale ? anagrafica : anagrafica.filter((v) => !v.includes('Serie A'))));
+  return { valore, nota: voci.join(' · ') || null };
 }
 
 /** Valori cambiati in una riga generica: "valore 40 → 79 · dq 0 → +2". */
@@ -289,49 +306,55 @@ function variazioni(r: RigaOperazioneApi): string {
   return voci.join(' · ');
 }
 
-function Gruppo({ titolo, legenda, children }: { titolo: string | null; legenda: string | null; children: ReactNode }) {
-  return (
-    <div>
-      {(titolo || legenda) && (
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs text-tenue">{titolo}</p>
-          {legenda && <p className="flex-none text-xs text-tenue">{legenda}</p>}
-        </div>
-      )}
-      <ul className="divide-y divide-linea [.bg-rialzo_&]:divide-attivo">{children}</ul>
-    </div>
-  );
-}
-
-function Riga({ r, ctx, valore, nota }: { r: RigaOperazioneApi; ctx: Contesto; valore: ReactNode; nota?: ReactNode }) {
+function Riga({ r, op, ctx, destra }: { r: RigaOperazioneApi; op: OperazioneApi; ctx: Contesto; destra: boolean }) {
   const apribile = r.giocatoreId !== null && ctx.onApriGiocatore && (ctx.apribile?.(r.giocatoreId) ?? true);
   const nome = r.nome ?? 'Giocatore';
+  const { valore, nota } = valoreENota(r, op, ctx);
+  // Negli aggiornamenti la quotazione che cambia è già nel valore o nella nota.
+  const stato = r.dopo ?? r.prima;
+  const quotazione = stato && !isAggiornamento(op.tipo) ? stato.quotazione : null;
+  // Valore e quotazione stanno dal lato del nome: a destra nella colonna di sinistra, a sinistra in quella di destra.
+  const nomeCol = destra ? 'col-start-2' : 'col-start-1';
+  const datoCol = destra ? 'col-start-1 justify-self-end' : 'col-start-2 justify-self-start';
   return (
-    <li className="flex min-h-11 items-center justify-between gap-3 py-1.5">
-      <div className="min-w-0">
-        <p className="flex min-w-0 items-baseline gap-1.5">
-          {apribile ? (
-            <button
-              type="button"
-              onClick={() => ctx.onApriGiocatore!(r.giocatoreId!)}
-              className="truncate text-left text-sm font-medium underline decoration-controllo underline-offset-4 transition-colors hover:decoration-testo"
-            >
-              {nome}
-            </button>
-          ) : (
-            <span className="truncate text-sm font-medium">{nome}</span>
-          )}
-          {r.ruolo && <span className="flex-none text-xs text-tenue">{r.ruolo}</span>}
-        </p>
-        {nota && <p className="truncate text-xs text-tenue">{nota}</p>}
-      </div>
-      <span className="num flex-none text-right text-sm">{valore}</span>
+    <li className="col-span-2 grid grid-cols-subgrid items-baseline">
+      {/* Prima riga: nome e valore; seconda: ruoli e quotazione; poi la nota, su tutta la larghezza. */}
+      {apribile ? (
+        <button
+          type="button"
+          onClick={() => ctx.onApriGiocatore!(r.giocatoreId!)}
+          className={`${nomeCol} row-start-1 min-w-0 truncate text-[15px] leading-5 font-semibold decoration-controllo underline-offset-4 hover:underline ${
+            destra ? 'text-right' : 'text-left'
+          }`}
+        >
+          {nome}
+        </button>
+      ) : (
+        <p className={`${nomeCol} row-start-1 min-w-0 truncate text-[15px] leading-5 font-semibold`}>{nome}</p>
+      )}
+      {valore !== null && (
+        <span className={`${datoCol} row-start-1 num text-lg leading-5 font-bold whitespace-nowrap text-dato`}>
+          {valore}
+        </span>
+      )}
+      {r.ruolo && (
+        <RuoliMantra
+          giocatore={{ ruoli: r.ruoli ?? [], ruolo: r.ruolo }}
+          className={`${nomeCol} row-start-2 mt-1.5 self-center ${destra ? 'justify-end' : ''}`}
+        />
+      )}
+      {quotazione !== null && (
+        <span className={`${datoCol} row-start-2 num mt-1.5 self-center text-xs whitespace-nowrap text-tenue`}>
+          Q. <span className="text-[13px] font-semibold text-secondario">{numero(quotazione)}</span>
+        </span>
+      )}
+      {nota && <p className="col-span-2 row-start-3 mt-1 text-xs text-tenue">{nota}</p>}
     </li>
   );
 }
 
 /** Operazione con molte righe: nell'elenco c'è solo il conteggio, le righe si scaricano a richiesta. */
-function RigheDaCaricare({ op, ctx }: { op: OperazioneApi; ctx: Contesto }) {
+function RigheDaCaricare({ op, ctx, rialzata }: { op: OperazioneApi; ctx: Contesto; rialzata: boolean }) {
   const [aperto, setAperto] = useState(false);
   const dettaglio = useQuery({ ...queryOperazione(op.id), enabled: aperto });
 
@@ -340,13 +363,15 @@ function RigheDaCaricare({ op, ctx }: { op: OperazioneApi; ctx: Contesto }) {
       <button
         type="button"
         onClick={() => setAperto(true)}
-        className="h-9 rounded-full bg-rialzo px-4 text-sm font-medium transition-colors hover:bg-attivo"
+        className={`h-10 rounded-full px-4 text-sm font-medium transition-colors ${
+          rialzata ? 'bg-attivo hover:bg-controllo' : 'bg-rialzo hover:bg-attivo'
+        }`}
       >
         Mostra i {numero(op.numeroRighe)} giocatori
       </button>
     );
   }
-  if (dettaglio.data?.righe) return <Righe op={op} righe={dettaglio.data.righe} ctx={ctx} />;
+  if (dettaglio.data?.righe) return <Colonne op={op} righe={dettaglio.data.righe} ctx={ctx} rialzata={rialzata} />;
   if (dettaglio.isError) return <p className="text-sm text-negativo">{messaggioErrore(dettaglio.error)}</p>;
   return (
     <div aria-busy="true" aria-label="Caricamento dei giocatori" className="space-y-2">
@@ -354,38 +379,4 @@ function RigheDaCaricare({ op, ctx }: { op: OperazioneApi; ctx: Contesto }) {
       <Barra className="h-5 w-1/2" />
     </div>
   );
-}
-
-function Fm({ op, ctx }: { op: OperazioneApi; ctx: Contesto }) {
-  if (op.tipo === 'movimento_fm' || op.movimentiFm.length === 0) return null;
-  let testo: ReactNode;
-  if ((op.tipo === 'scambio_definitivo' || op.tipo === 'scambio_prestiti') && op.fmImporto && op.fmPagatoDa) {
-    const ricevente = op.fmPagatoDa === op.fantasquadraAId ? op.fantasquadraBId : op.fantasquadraAId;
-    testo = (
-      <>
-        {op.tipo === 'scambio_definitivo' ? 'Conguaglio' : 'Pagamento'}:{' '}
-        <span className="num font-semibold">{numero(op.fmImporto)} FM</span> da {nomeSquadra(ctx, op.fmPagatoDa)} a{' '}
-        {nomeSquadra(ctx, ricevente)}
-      </>
-    );
-  } else if (op.tipo === 'prolungamento') {
-    const d = op.righe?.[0]?.dettagli as { percentuale?: number } | undefined;
-    testo = (
-      <>
-        Costo: <span className="num font-semibold">{numero(op.fmImporto ?? 0)} FM</span>
-        {d?.percentuale !== undefined && ` (${d.percentuale}% del prezzo d'acquisto)`}
-      </>
-    );
-  } else {
-    const perSquadra = new Map<number, number>();
-    for (const m of op.movimentiFm)
-      perSquadra.set(m.fantasquadraId, (perSquadra.get(m.fantasquadraId) ?? 0) + m.importo);
-    testo = [...perSquadra].map(([id, importo], i) => (
-      <span key={id}>
-        {i > 0 && ' · '}
-        {nomeSquadra(ctx, id)} <span className="num font-semibold">{conSegno(importo)} FM</span>
-      </span>
-    ));
-  }
-  return <p className="text-sm text-secondario">{testo}</p>;
 }

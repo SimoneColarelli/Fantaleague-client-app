@@ -123,6 +123,7 @@ export async function preparaScambioDefinitivo(
         giocatoreId: acquisto.giocatoreId,
         nome: vecchio.nome,
         ruolo: vecchio.ruolo,
+        ruoli: vecchio.ruoli,
         daFantasquadraId: acquisto.daFantasquadraId,
         aFantasquadraId: acquisto.aFantasquadraId,
         contrattoPrimaId: vecchio.contrattoId,

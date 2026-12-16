@@ -53,6 +53,7 @@ export async function preparaSvincolo(
       giocatoreId: c.giocatoreId,
       nome: c.nome,
       ruolo: c.ruolo,
+      ruoli: c.ruoli,
       daFantasquadraId: squadra.id,
       aFantasquadraId: null,
       contrattoPrimaId: c.contrattoId,

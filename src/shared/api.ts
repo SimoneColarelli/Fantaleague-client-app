@@ -166,6 +166,8 @@ export interface RigaOperazioneApi {
   /** Nome e ruolo dall'anagrafica: il giocatore può non avere più un contratto aperto. */
   nome: string | null;
   ruolo: Ruolo | null;
+  /** Ruoli Mantra dall'anagrafica; se mancano, la pagina ricava il ruolo da quello classico. */
+  ruoli?: string[];
   daFantasquadraId: number | null;
   aFantasquadraId: number | null;
   /** `null` se il contratto nasce con l'operazione (asta). */

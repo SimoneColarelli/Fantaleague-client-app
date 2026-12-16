@@ -180,7 +180,7 @@ export async function costruisciOperazioni(
   const ids = operazioni.map((o) => o.id);
   const [righe, movimenti] = await Promise.all([
     db
-      .select({ riga: s.righeOperazione, nome: s.giocatori.nome, ruolo: s.giocatori.ruolo })
+      .select({ riga: s.righeOperazione, nome: s.giocatori.nome, ruolo: s.giocatori.ruolo, ruoli: s.giocatori.ruoli })
       .from(s.righeOperazione)
       .leftJoin(s.giocatori, eq(s.giocatori.id, s.righeOperazione.giocatoreId))
       .where(inArray(s.righeOperazione.operazioneId, ids))
@@ -198,12 +198,13 @@ export async function costruisciOperazioni(
   ]);
 
   const righePerOperazione = new Map<number, RigaOperazioneApi[]>();
-  for (const { riga: r, nome, ruolo } of righe) {
+  for (const { riga: r, nome, ruolo, ruoli } of righe) {
     const elenco = righePerOperazione.get(r.operazioneId) ?? [];
     elenco.push({
       giocatoreId: r.giocatoreId,
       nome,
       ruolo,
+      ruoli: ruoli ?? [],
       daFantasquadraId: r.daFantasquadraId,
       aFantasquadraId: r.aFantasquadraId,
       prima: (r.prima as StatoContratto | null) ?? null,

@@ -14,6 +14,7 @@ import type { Db } from '../db';
 /** Contratto aperto con quanto serve alle operazioni e ai controlli. */
 export interface ContrattoCaricato extends ContrattoOperazione {
   ruolo: Ruolo;
+  ruoli: string[];
   fascia: number;
   dq: number;
   inSerieA: boolean;
@@ -71,6 +72,7 @@ export async function caricaContratti(db: Db, contrattoIds: readonly number[]): 
         convocato: c.convocato,
         prestito: p ? { fantasquadraId: p.fantasquadraId, dataInizio: p.dataInizio, dataFine: p.dataFine } : null,
         ruolo: g.ruolo,
+        ruoli: g.ruoli,
         fascia: c.fascia,
         dq: c.dq,
         inSerieA: g.inSerieA,

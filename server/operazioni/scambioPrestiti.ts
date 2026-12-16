@@ -81,6 +81,7 @@ export async function preparaScambioPrestiti(
         giocatoreId: c.giocatoreId,
         nome: c.nome,
         ruolo: c.ruolo,
+        ruoli: c.ruoli,
         daFantasquadraId: p.daFantasquadraId,
         aFantasquadraId: p.aFantasquadraId,
         contrattoPrimaId: c.contrattoId,

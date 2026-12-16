@@ -138,6 +138,18 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 - I filtri diventano selettori a pillola: stagione, squadra e tipo.
 - Le card restano divise per mese. Il ruolo classico accanto al nome diventa i cerchietti Mantra, e «valore → prezzo» si allinea alle colonne come nelle liste.
 
+*Fatta il 16/12/2026, con le richieste dell'utente:*
+
+- Niente sottotitolo sotto il titolo.
+- La stagione è un selettore grande in alto, come «Campionato» in Leghe. Sotto ci sono la ricerca e i selettori piccoli per squadra e tipo.
+- Card: in alto il tipo di operazione in grande a sinistra e la data a destra. Sotto, una colonna per fantasquadra, a sinistra e a destra, divise da una linea. La colonna di destra è allineata a destra, a specchio: il valore sta a sinistra del nome. Ogni colonna ha:
+  - il nome della squadra e cosa fa («riceve», «riceve in prestito», «svincola», «prolunga»…);
+  - i giocatori in colonna, con il nuovo valore subito accanto al nome e, sotto, i ruoli Mantra e la quotazione («Q. 14»). Valori e quotazioni sono allineati tra loro, a fianco del nome più lungo della colonna; i nomi troppo lunghi si accorciano con i puntini. Negli aggiornamenti la quotazione resta nel valore o nella nota;
+  - sotto i giocatori, gli FM della squadra: pagati con il meno in rosso, ricevuti con il più in verde.
+- Con una sola squadra (svincolo, prolungamento) la colonna resta a metà larghezza, così il valore sta accanto al nome. Movimenti FM e aggiornamenti vanno a tutta larghezza.
+- Le clausole stanno in un riquadro in fondo alla card.
+- I ruoli Mantra arrivano ora dal server insieme alle righe delle operazioni.
+
 ### 3.5 Simulatori
 
 - Scambio/Valore giocatore diventa il controllo a segmenti blu.
@@ -200,5 +212,5 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 1. Base grafica comune (§2). *Fatta il 16/12/2026.*
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
-4. Operazioni, Simulatori e Regolamento (§3.4–3.6).
+4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Operazioni fatta il 16/12/2026.*
 5. Area admin (§4).

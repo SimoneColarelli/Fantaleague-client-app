@@ -186,6 +186,7 @@ export async function preparaAggiornamento(
       giocatoreId: id,
       nome: vg?.dopo.nome ?? g.nome,
       ruolo: vg?.dopo.ruolo ?? g.ruolo,
+      ruoli: vg?.dopo.ruoli ?? g.ruoli,
       daFantasquadraId: contratto?.fantasquadraId ?? null,
       aFantasquadraId: null,
       contrattoPrimaId: prima ? contratto!.id : null,

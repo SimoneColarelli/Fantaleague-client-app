@@ -7,9 +7,10 @@ import { useLega } from '../dati/useLega';
 import type { OperazioneApi, TipoOperazione } from '../shared/api';
 import type { VistaLega } from '../shared/lega';
 import { Barra, BloccoErrore, TitoloPagina } from '../ui/comuni';
-import { CampoRicerca, Selezione, semplice } from '../ui/filtri';
+import { CampoRicerca, semplice } from '../ui/filtri';
 import { numero, plurale } from '../ui/formato';
 import { CardOperazione, NOMI_TIPI } from '../ui/operazioni';
+import { Selettore } from '../ui/Selettore';
 import { SchedaGiocatore, useGiocatoreAperto } from './giocatori/SchedaGiocatore';
 
 const MESI = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -94,7 +95,7 @@ export function Operazioni() {
     return [...gruppi];
   }, [filtrate]);
 
-  const titolo = <TitoloPagina titolo="Operazioni" sottotitolo="Scambi, prestiti, svincoli, prolungamenti, FM e aggiornamenti." />;
+  const titolo = <TitoloPagina titolo="Operazioni" />;
 
   if (!query.data || !lega) {
     const errore = query.error ?? queryLega.error;
@@ -111,8 +112,9 @@ export function Operazioni() {
           />
         ) : (
           <div aria-busy="true" aria-label="Caricamento delle operazioni" className="space-y-3">
+            <div className="h-14 rounded-full bg-superficie lg:max-w-sm" />
             {Array.from({ length: 3 }, (_, i) => (
-              <Barra key={i} className="h-36 rounded-2xl" />
+              <Barra key={i} className="h-40 rounded-3xl" />
             ))}
           </div>
         )}
@@ -128,10 +130,23 @@ export function Operazioni() {
   const totale = query.data.operazioni.length;
 
   return (
-    <div className="space-y-4">
+    <div>
       {titolo}
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+      {/* La stagione è il contesto della pagina: selettore grande, come «Campionato 26/27» in Leghe. */}
+      <Selettore
+        etichetta="Stagione"
+        valore={stagione ?? ''}
+        onCambia={(v) => imposta('stagione', v === stagioni[0] ? '' : v)}
+        opzioni={
+          stagioni.length > 0
+            ? stagioni.map((s) => ({ valore: s, testo: nomeStagione(s) }))
+            : [{ valore: '', testo: 'Nessuna stagione' }]
+        }
+        className="mt-5 lg:max-w-sm"
+      />
+
+      <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
         <CampoRicerca
           etichetta="Cerca un giocatore"
           valore={cerca}
@@ -139,37 +154,31 @@ export function Operazioni() {
           segnaposto="Cerca un giocatore"
           className="col-span-2 md:col-span-1"
         />
-        <Selezione
-          etichetta="Stagione"
-          valore={stagione ?? ''}
-          onCambia={(v) => imposta('stagione', v === stagioni[0] ? '' : v)}
-          opzioni={
-            stagioni.length > 0
-              ? stagioni.map((s): [string, string] => [s, nomeStagione(s)])
-              : [['', 'Nessuna stagione']]
-          }
-          className="col-span-2 md:col-span-1"
-        />
-        <Selezione
+        <Selettore
+          piccolo
           etichetta="Fantasquadra"
           valore={String(squadra || '')}
           onCambia={(v) => imposta('squadra', v)}
           opzioni={[
-            ['', 'Tutte le squadre'],
-            ...lega.squadre.map((q): [string, string] => [String(q.squadra.id), q.squadra.nome]),
+            { valore: '', testo: 'Tutte le squadre' },
+            ...lega.squadre.map(({ squadra: q }) => ({ valore: String(q.id), testo: q.nome })),
           ]}
         />
-        <Selezione
+        <Selettore
+          piccolo
           etichetta="Tipo di operazione"
           valore={tipo}
           onCambia={(v) => imposta('tipo', v)}
-          opzioni={[['', 'Tutti i tipi'], ...tipiPresenti.map((t): [string, string] => [t, NOMI_TIPI[t]])]}
+          opzioni={[
+            { valore: '', testo: 'Tutti i tipi' },
+            ...tipiPresenti.map((t) => ({ valore: t, testo: NOMI_TIPI[t] })),
+          ]}
         />
       </div>
 
       {totale > 0 && (
-        <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-tenue">
-          <p className="num" aria-live="polite">
+        <div className="mt-4 flex min-h-8 items-center justify-between gap-3">
+          <p className="num text-[13px] text-tenue" aria-live="polite">
             {filtriAttivi
               ? `${numero(filtrate.length)} di ${plurale(totale, 'operazione', 'operazioni')}`
               : plurale(totale, 'operazione', 'operazioni')}
@@ -182,7 +191,7 @@ export function Operazioni() {
                   replace: true,
                 })
               }
-              className="h-8 rounded-full px-3 text-sm font-medium text-testo hover:bg-rialzo"
+              className="-mr-3 h-8 rounded-full px-3 text-sm font-medium text-dato hover:bg-rialzo"
             >
               Azzera i filtri
             </button>
@@ -195,7 +204,7 @@ export function Operazioni() {
       ) : filtrate.length === 0 ? (
         <Vuoto testo="Nessuna operazione con questi filtri." />
       ) : (
-        <div className="space-y-6">
+        <div className="mt-2 space-y-8">
           {perMese.map(([mese, ops]) => (
             <ElencoMese key={mese} titolo={nomeMese(mese)} operazioni={ops} lega={lega} onApri={giocatore.apri} />
           ))}
@@ -221,8 +230,8 @@ function ElencoMese({
   const aperti = new Set(lega.giocatori.map((g) => g.contratto.giocatore.id));
   return (
     <section aria-label={titolo}>
-      <h2 className="mb-2 px-1 text-sm font-semibold text-secondario">{titolo}</h2>
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <h2 className="mb-3 text-lg font-semibold">{titolo}</h2>
+      <ul className="grid gap-4 lg:grid-cols-2">
         {operazioni.map((op) => (
           <li key={op.id}>
             <CardOperazione op={op} nomi={lega.nomi} onApriGiocatore={onApri} apribile={(id) => aperti.has(id)} />
@@ -234,5 +243,5 @@ function ElencoMese({
 }
 
 function Vuoto({ testo }: { testo: string }) {
-  return <p className="rounded-2xl bg-superficie px-4 py-8 text-center text-sm text-secondario">{testo}</p>;
+  return <p className="mt-4 rounded-3xl bg-superficie px-5 py-8 text-center text-sm text-secondario">{testo}</p>;
 }
