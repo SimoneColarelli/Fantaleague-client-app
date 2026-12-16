@@ -66,6 +66,12 @@ export const IconaCerca = (p: PropsIcona) => (
   </Icona>
 );
 
+export const IconaPiu = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icona>
+);
+
 export const IconaChiudi = (p: PropsIcona) => (
   <Icona {...p}>
     <path d="M6 6l12 12M18 6 6 18" />

@@ -162,6 +162,39 @@
   }
 }
 
+/* Pillola del conguaglio nei simulatori: dal cerchio del + si allarga fino al campo dei crediti. */
+@media (prefers-reduced-motion: no-preference) {
+  .pillola-allarga {
+    animation: pillola-allarga 280ms ease-out;
+  }
+
+  .pillola-allarga .compare {
+    animation: compare 180ms 140ms ease-out both;
+  }
+
+  .pillola-allarga .ruota {
+    animation: ruota 280ms ease-out;
+  }
+}
+
+@keyframes pillola-allarga {
+  from {
+    width: 2.5rem;
+  }
+}
+
+@keyframes compare {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ruota {
+  from {
+    rotate: 0deg;
+  }
+}
+
 /* Testo del regolamento. */
 .prosa {
   font-size: 16px;

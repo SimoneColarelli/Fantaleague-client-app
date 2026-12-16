@@ -67,14 +67,16 @@ export interface PropsCardOperazione extends Contesto {
   livello?: 2 | 3;
   /** Rialzata dentro un riquadro (anteprime dell'admin). */
   rialzata?: boolean;
+  /** Al posto del tipo di operazione, per esempio «Risultato» nel simulatore. */
+  titolo?: string;
 }
 
-export function CardOperazione({ op, piede, livello = 3, rialzata = false, ...ctx }: PropsCardOperazione) {
+export function CardOperazione({ op, piede, livello = 3, rialzata = false, titolo, ...ctx }: PropsCardOperazione) {
   const Titolo = livello === 2 ? 'h2' : 'h3';
   return (
     <article className={`rounded-3xl p-5 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
       <header className="flex items-baseline justify-between gap-3">
-        <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{NOMI_TIPI[op.tipo]}</Titolo>
+        <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{titolo ?? NOMI_TIPI[op.tipo]}</Titolo>
         <time dateTime={op.data} className="num flex-none text-sm text-tenue">
           {data(op.data)}
         </time>
@@ -127,6 +129,8 @@ interface Colonna {
  * e scadenze) e gli FM. Prima le squadre A e B dell'operazione, poi le altre;
  * i giocatori senza contratto (aggiornamenti) in fondo.
  */
+const SCAMBI: ReadonlySet<TipoOperazione> = new Set(['scambio_definitivo', 'scambio_prestiti']);
+
 function colonneDi(op: OperazioneApi, righe: RigaOperazioneApi[]): Colonna[] {
   const perId = new Map<number, Colonna>();
   const colonna = (id: number) => {
@@ -134,6 +138,11 @@ function colonneDi(op: OperazioneApi, righe: RigaOperazioneApi[]): Colonna[] {
     if (!c) perId.set(id, (c = { id, righe: [], fm: 0 }));
     return c;
   };
+  // Negli scambi ci sono sempre le due squadre, a sinistra e a destra, anche quella che non riceve niente.
+  if (SCAMBI.has(op.tipo)) {
+    if (op.fantasquadraAId !== null) colonna(op.fantasquadraAId);
+    if (op.fantasquadraBId !== null) colonna(op.fantasquadraBId);
+  }
   for (const r of righe) colonna(r.aFantasquadraId ?? r.daFantasquadraId ?? 0).righe.push(r);
   for (const m of op.movimentiFm) colonna(m.fantasquadraId).fm += m.importo;
   const ordine = [op.fantasquadraAId, op.fantasquadraBId];
@@ -198,6 +207,9 @@ function ColonnaSquadra({
         {colonna.id === 0 ? 'Senza contratto' : nomeSquadra(ctx, colonna.id)}
       </p>
       {azione && colonna.righe.length > 0 && <p className="text-xs text-tenue">{azione}</p>}
+      {colonna.righe.length === 0 && colonna.fm === 0 && SCAMBI.has(op.tipo) && (
+        <p className="text-xs text-tenue">non riceve niente</p>
+      )}
 
       {colonna.righe.length > 0 && (
         // Due colonne condivise da tutte le righe: i nomi, larghi quanto il più lungo, e subito

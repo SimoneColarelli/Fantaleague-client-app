@@ -7,6 +7,8 @@ export interface OpzioneSelettore {
   dettaglio?: string;
   /** Prima del testo nell'elenco, per esempio il cerchietto di un ruolo. */
   prima?: ReactNode;
+  /** Riga dell'elenco fatta a mano, al posto di testo e dettaglio (il testo resta sul pulsante). */
+  contenuto?: ReactNode;
 }
 
 /**
@@ -20,6 +22,10 @@ export function Selettore({
   opzioni,
   onCambia,
   piccolo = false,
+  segnaposto,
+  sfondo = 'bg-superficie hover:bg-rialzo active:bg-attivo',
+  disabled = false,
+  comeTitolo = false,
   className = '',
 }: {
   /** Cosa si sceglie, per esempio «Fantasquadra»: titolo del pannello e nome del pulsante. */
@@ -29,6 +35,13 @@ export function Selettore({
   onCambia: (valore: string) => void;
   /** Pillola bassa, per i filtri di una lista. */
   piccolo?: boolean;
+  /** Testo del pulsante quando nessuna opzione è scelta, per esempio «Aggiungi». */
+  segnaposto?: ReactNode;
+  /** Colori del pulsante: dentro una card serve uno sfondo più chiaro. */
+  sfondo?: string;
+  disabled?: boolean;
+  /** Al posto della pillola, la scelta come titolo con una freccia: va a capo invece di tagliarsi. */
+  comeTitolo?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -41,16 +54,29 @@ export function Selettore({
       <button
         type="button"
         aria-haspopup="dialog"
+        disabled={disabled}
         onClick={() => ref.current?.showModal()}
-        className={`flex w-full items-center rounded-full bg-superficie text-left transition-colors hover:bg-rialzo active:bg-attivo ${
-          piccolo ? 'h-11 gap-2 pr-3.5 pl-4' : 'h-14 gap-3 pr-5 pl-6'
-        } ${className}`}
+        className={
+          comeTitolo
+            ? `inline-flex max-w-full items-start gap-1 rounded-md text-[15px] leading-5 font-semibold transition-colors hover:text-primario ${className}`
+            : `flex w-full items-center rounded-full text-left transition-colors disabled:pointer-events-none disabled:opacity-50 ${sfondo} ${
+                piccolo ? 'h-11 gap-2 pr-3.5 pl-4' : 'h-14 gap-3 pr-5 pl-6'
+              } ${className}`
+        }
       >
-        <span className={`min-w-0 flex-1 truncate ${piccolo ? 'text-sm font-medium' : 'text-base font-semibold'}`}>
+        <span
+          className={
+            comeTitolo
+              ? 'min-w-0'
+              : `min-w-0 flex-1 truncate ${piccolo ? 'text-sm font-medium' : 'text-base font-semibold'}`
+          }
+        >
           <span className="sr-only">{etichetta}: </span>
-          {scelta?.testo}
+          {scelta ? scelta.testo : <span className="text-secondario">{segnaposto}</span>}
         </span>
-        <IconaGiu className={`flex-none text-secondario ${piccolo ? 'size-4' : 'size-5'}`} />
+        <IconaGiu
+          className={`flex-none text-secondario ${comeTitolo ? 'mt-0.5 size-4' : piccolo ? 'size-4' : 'size-5'}`}
+        />
       </button>
 
       <dialog
@@ -91,12 +117,16 @@ export function Selettore({
                   className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-1.5 text-left transition-colors hover:bg-rialzo active:bg-attivo"
                 >
                   {o.prima && <span className="flex-none">{o.prima}</span>}
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-base ${attiva ? 'font-semibold text-dato' : 'font-medium'}`}>
-                      {o.testo}
+                  {o.contenuto ?? (
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate text-base ${attiva ? 'font-semibold text-dato' : 'font-medium'}`}
+                      >
+                        {o.testo}
+                      </span>
+                      {o.dettaglio && <span className="num block truncate text-[13px] text-tenue">{o.dettaglio}</span>}
                     </span>
-                    {o.dettaglio && <span className="num block truncate text-[13px] text-tenue">{o.dettaglio}</span>}
-                  </span>
+                  )}
                   {attiva && <IconaSpunta className="size-5 flex-none text-dato" />}
                 </button>
               </li>

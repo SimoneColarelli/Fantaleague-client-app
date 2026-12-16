@@ -156,6 +156,20 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 - I campi diventano selettori a pillola.
 - Il risultato della simulazione va in una barra come quella della home: FM prima e dopo, valore prima e dopo.
 
+*Fatta il 16/12/2026, con le richieste dell'utente:*
+
+- Niente sottotitolo. «Non si registra niente» è scritto nel suggerimento sotto il simulatore.
+- Sui desktop larghi la pagina resta in una colonna di 768 px.
+- Scambio, con un layout come quello delle card degli scambi in Operazioni:
+  - due colonne, una per squadra, senza le scritte «Squadra A» e «Squadra B»: si distinguono perché una sta a sinistra e una a destra. Quella di destra è a specchio;
+  - in cima a ogni colonna il nome della squadra, con una freccia per cambiarla; si può scegliere solo una squadra diversa dall'altra;
+  - sotto, i giocatori che la squadra cede, con valore, ruoli Mantra e quotazione modificabile;
+  - un cerchio con il + e la scritta «Aggiungi giocatore», sempre visibile. Apre un elenco dove se ne scelgono più insieme (con la spunta) e si chiude con «Fatto». Ogni riga ha nome e ruoli a sinistra, valore e quotazione a destra; la stessa riga si usa nella scelta del giocatore di Valore giocatore;
+  - un altro + con la scritta «Aggiungi conguaglio»: toccandolo, la pillola del + si allarga (animazione) e fa posto al campo dei crediti; il + ruota e diventa la × che la richiude e azzera i crediti. Il conguaglio si può aggiungere da tutte e due le parti, ma quando una ha crediti diversi da 0 quello dell'altra si disattiva;
+  - il risultato è la stessa card delle Operazioni, con titolo «Risultato», senza altro: niente saldo dei crediti dopo lo scambio e niente nota sulle regole usate.
+- Negli scambi la card delle Operazioni mostra sempre le due squadre; se una non riceve niente, lo dice.
+- Valore giocatore, più snella: due pillole (fantasquadra e giocatore) e una sola barra di numeri. Nella barra si scrive la nuova quotazione e si vedono dq e valore prima → dopo, con la differenza colorata.
+
 ### 3.6 Regolamento
 
 - Funziona già bene: ricerca e indice diventano pillole come nelle altre pagine.
@@ -212,5 +226,5 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 1. Base grafica comune (§2). *Fatta il 16/12/2026.*
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
-4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Operazioni fatta il 16/12/2026.*
+4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Operazioni e Simulatori fatte il 16/12/2026.*
 5. Area admin (§4).
