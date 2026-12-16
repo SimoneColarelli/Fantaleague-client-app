@@ -16,6 +16,24 @@ import { VitePWA } from 'vite-plugin-pwa';
  * dai dati iniziali.
  */
 export const PASSWORD_ADMIN_PROVA = 'prova-admin-locale';
+/**
+ * Senza sostituire gli oggetti globali, node-server passa all'app una sua
+ * richiesta "leggera" che il `Request` globale non sa copiare: `bodyLimit`
+ * la copia quando il corpo non ha lunghezza, come nel DELETE dell'uscita
+ * dall'admin, e la richiesta finiva con un 500. In produzione la function
+ * riceve già una richiesta standard.
+ */
+async function richiestaStandard(richiesta: Request): Promise<Request> {
+  const conCorpo = richiesta.method !== 'GET' && richiesta.method !== 'HEAD';
+  const corpo = conCorpo ? await richiesta.arrayBuffer() : null;
+  return new Request(richiesta.url, {
+    method: richiesta.method,
+    headers: [...richiesta.headers],
+    body: corpo?.byteLength ? corpo : null,
+    signal: richiesta.signal,
+  });
+}
+
 function apiLocale(): Plugin {
   return {
     name: 'api-locale',
@@ -52,7 +70,9 @@ function apiLocale(): Plugin {
               },
             });
           }
-          await getRequestListener(app.fetch, { overrideGlobalObjects: false })(req, res);
+          await getRequestListener((richiesta: Request) => richiestaStandard(richiesta).then(app.fetch), {
+            overrideGlobalObjects: false,
+          })(req, res);
         } catch (errore) {
           next(errore);
         }
