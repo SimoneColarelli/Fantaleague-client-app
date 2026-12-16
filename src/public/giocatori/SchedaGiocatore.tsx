@@ -9,7 +9,8 @@ import { Barra, BloccoErrore } from '../../ui/comuni';
 import { conSegno, data, numero } from '../../ui/formato';
 import { IconaChiudi } from '../../ui/Icone';
 import { cambiAnagrafica, isAggiornamento, NOMI_TIPI } from '../../ui/operazioni';
-import { NOME_RUOLO, PillolaStato, ruoliMantra } from './elenco';
+import { BarraNumeri, InFm } from '../../ui/BarraNumeri';
+import { RuoliMantra } from '../../ui/RuoliMantra';
 
 /** Giocatore aperto nel pannello, nel parametro `g` dell'indirizzo. */
 export function useGiocatoreAperto() {
@@ -32,7 +33,6 @@ export function useGiocatoreAperto() {
     );
   return { id, apri, chiudi };
 }
-
 
 /** Pannello con tutti i dati di un giocatore e il suo storico. */
 export function SchedaGiocatore({
@@ -73,23 +73,18 @@ export function SchedaGiocatore({
 function Contenuto({ g, lega, onChiudi }: { g: VistaGiocatore; lega: VistaLega; onChiudi: () => void }) {
   const c = g.contratto;
   const lista = lega.nomi.get(g.listaId);
-  const stato =
-    g.stato === 'fuori_serie_a'
-      ? 'Fuori dalla Serie A: non conta né in rosa né tra i convocati.'
-      : g.stato === 'convocato'
-        ? `Convocato nella lista di ${lista}.`
-        : `Non convocato nella lista di ${lista}.`;
+  const convocazione =
+    g.stato === 'fuori_serie_a' ? 'Fuori Serie A' : g.stato === 'convocato' ? 'Convocato' : 'Non convocato';
 
   const righe: [string, ReactNode][] = [
     ['Fantasquadra', lega.nomi.get(c.fantasquadraId)],
     ...(g.inPrestito && c.prestito
       ? ([['In prestito a', `${lista}, fino al ${data(c.prestito.dataFine)}`]] as [string, ReactNode][])
       : []),
+    ['Convocazione', convocazione],
     ['Acquistato il', data(c.dataAcquisto)],
     ["Prezzo d'acquisto", numero(c.prezzoAcquisto)],
     ['Fascia', c.fascia],
-    ['Quotazione', numero(c.quotazione)],
-    ['Dq', conSegno(c.dq)],
     ['Scadenza del contratto', data(c.scadenza)],
     ['Prolungamento', c.prolungato ? 'Già prolungato' : c.prolungabile ? 'Possibile' : 'Non possibile'],
   ];
@@ -99,12 +94,21 @@ function Contenuto({ g, lega, onChiudi }: { g: VistaGiocatore; lega: VistaLega; 
       <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-controllo lg:hidden" />
       <header className="flex flex-none items-start gap-3 px-5 pt-3 pb-4 lg:pt-6">
         <div className="min-w-0 flex-1">
-          <h2 id="titolo-giocatore" className="text-xl leading-7 font-semibold tracking-tight">
+          <h2 id="titolo-giocatore" className="text-[22px] leading-8 font-bold tracking-tight">
             {c.giocatore.nome}
           </h2>
-          <p className="mt-0.5 text-sm text-secondario">
-            {NOME_RUOLO[c.giocatore.ruolo]} · {ruoliMantra(g)} · {c.giocatore.squadraSerieA}
+          <p className="mt-0.5 text-sm text-tenue">
+            {c.giocatore.squadraSerieA}
+            {g.stato === 'fuori_serie_a' && <span className="text-avviso"> · Fuori Serie A</span>}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <RuoliMantra giocatore={c.giocatore} />
+            {g.inPrestito && (
+              <span className="h-5 rounded-full bg-rialzo px-2 text-[11px] leading-5 font-medium text-secondario">
+                In prestito a {lista}
+              </span>
+            )}
+          </div>
         </div>
         <button
           type="button"
@@ -117,22 +121,24 @@ function Contenuto({ g, lega, onChiudi }: { g: VistaGiocatore; lega: VistaLega; 
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm text-secondario">Valore di svincolo</p>
-            <p className="num text-[32px] leading-10 font-semibold tracking-tight">{numero(c.valoreSvincolo)}</p>
-          </div>
-          <div className="pb-2">
-            <PillolaStato g={g} />
-          </div>
-        </div>
-        <p className="mt-1 text-sm text-secondario">{stato}</p>
+        <BarraNumeri
+          etichetta="Valori del contratto"
+          sfondo="bg-rialzo"
+          voci={[
+            { etichetta: 'Valore', valore: <InFm valore={c.valoreSvincolo} /> },
+            { etichetta: 'Quotazione', valore: <InFm valore={c.quotazione} /> },
+            { etichetta: 'Dq', valore: conSegno(c.dq) },
+          ]}
+        />
 
-        <dl className="mt-5 rounded-xl bg-rialzo px-4">
+        <dl className="mt-4 rounded-3xl bg-rialzo px-5 py-1">
           {righe.map(([etichetta, valore]) => (
-            <div key={etichetta} className="flex min-h-10 items-center justify-between gap-4 border-t border-attivo py-2 first:border-t-0">
-              <dt className="text-sm text-secondario">{etichetta}</dt>
-              <dd className="num text-right text-sm">{valore}</dd>
+            <div
+              key={etichetta}
+              className="flex min-h-11 items-center justify-between gap-4 border-t border-attivo py-2 first:border-t-0"
+            >
+              <dt className="flex-none text-sm text-secondario">{etichetta}</dt>
+              <dd className="num min-w-0 text-right text-sm font-medium">{valore}</dd>
             </div>
           ))}
         </dl>

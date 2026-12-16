@@ -21,26 +21,6 @@ export function TitoloPagina({
   );
 }
 
-type Tono = 'neutro' | 'positivo' | 'negativo' | 'avviso';
-
-const TONI: Record<Tono, string> = {
-  neutro: 'bg-rialzo text-secondario',
-  positivo: 'bg-positivo-fondo text-positivo',
-  negativo: 'bg-negativo-fondo text-negativo',
-  avviso: 'bg-avviso-fondo text-avviso',
-};
-
-/** Etichetta di stato dentro una riga o accanto a un valore. */
-export function Pillola({ tono = 'neutro', children }: { tono?: Tono; children: ReactNode }) {
-  return (
-    <span
-      className={`inline-flex h-[22px] flex-none items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${TONI[tono]}`}
-    >
-      {children}
-    </span>
-  );
-}
-
 /** Errore dentro il blocco che non si è caricato, con "Riprova". */
 export function BloccoErrore({ messaggio, onRiprova }: { messaggio: string; onRiprova?: () => void }) {
   return (

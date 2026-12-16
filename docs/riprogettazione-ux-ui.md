@@ -66,8 +66,8 @@ Dall'alto in basso, sul telefono:
 │ ■ 30 convocati  ■ 5 non conv.  □ 0  │
 │                                     │
 │ Convocati 30                        │  poi «Non convocati»
-│ Giocatore          Scad.  Dq Valore │  intestazione delle colonne
-│ Thuram             2030   +3   210  │
+│ Giocatore          Quot.  Dq Valore │  intestazione delle colonne
+│ Thuram               31   +3   210  │
 │ Inter                               │
 │ (T)(A)                              │
 │ ─────────────────────────────────── │
@@ -92,17 +92,16 @@ Dall'alto in basso, sul telefono:
   - i conteggi dei due titoli tornano con quelli della rosa a caselle;
   - un solo ordinamento vale per entrambe le liste.
 - **Righe come nella lista di Fantacalcio.it, senza foto.** A sinistra il nome, sotto la squadra di Serie A, sotto i ruoli Mantra. A destra tre colonne:
-  - scadenza;
+  - quotazione (modifica del 16/12/2026: prima c'era la scadenza, che resta nella scheda del giocatore);
   - dq;
-  - valore di svincolo, in blu e in grassetto.
-- **Scadenza:** basta l'anno («2030»), perché tutti i 280 contratti scadono il 30 giugno.
+  - valore di svincolo, in blu e in grassetto, centrato nella colonna.
 
 **Le mie proposte per quello che le indicazioni non dicono:**
 
 - **Etichette solo per i prestiti,** accanto al nome (modifica del 16/12/2026): «In prestito a Bayern Muten» per chi è prestato, «In prestito da Zarro Team» per chi è preso in prestito. Se accanto al nome non c'è posto, l'etichetta va a capo sotto il nome. Chi è fuori dalla Serie A non ha etichetta: lo dice la riga della squadra («Milan · Fuori Serie A»).
 - **Ordine della lista:**
   - di base, per ruolo Mantra (Por, Dc, Dd, Ds, B, E, M, C, T, W, A, Pc, guardando il primo ruolo), poi per valore;
-  - toccando Scad., Dq o Valore si ordina per quella colonna, con la freccia come nel riferimento.
+  - toccando Quot., Dq o Valore si ordina per quella colonna, con la freccia come nel riferimento.
 - **Toccare una riga** apre la scheda del giocatore, come oggi.
 
 Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi sulla rosa, la media della lega e il palmarès.
@@ -117,11 +116,22 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 - L'ordinamento si sceglie toccando la colonna; il menu «Valore più alto» sparisce.
 - La ricerca resta in alto, a pillola.
 
+*Fatta il 16/12/2026, con questi dettagli:*
+
+- niente conteggio dei giocatori sotto il titolo;
+- i segmenti sono Tutti / In scadenza / In prestito (modifica del 16/12/2026: convocati e non convocati non servivano). «In scadenza» mostra i contratti che scadono alla fine della stagione in corso: nella 2026-27, quelli del 30/06/2027;
+- la fantasquadra, sotto il nome, è più in evidenza della squadra di Serie A;
+- il filtro del ruolo trova un giocatore se ha quel ruolo fra i suoi (Dc trova anche chi è Dd/Dc); l'elenco dei ruoli mostra i cerchietti colorati e i nomi completi;
+- di base la lista è ordinata per valore; su desktop si ordina anche per prezzo d'acquisto;
+- l'intestazione delle colonne resta in vista mentre si scorre, anche nella home.
+
 ### 3.3 Scheda del giocatore
 
 - In alto: nome, squadra di Serie A e ruoli Mantra in cerchietti.
 - Sotto, una barra come quella della home con valore di svincolo, quotazione e dq.
 - Poi i dettagli del contratto in un riquadro a voci (fantasquadra, acquisto, fascia, scadenza, prolungamento) e lo storico, come oggi.
+
+*Fatta il 16/12/2026.* Fra le voci c'è anche la convocazione; un giocatore prestato ha l'etichetta «In prestito a …» accanto ai ruoli.
 
 ### 3.4 Operazioni
 
@@ -189,6 +199,6 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 
 1. Base grafica comune (§2). *Fatta il 16/12/2026.*
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
-3. Giocatori e scheda del giocatore (§3.2–3.3).
+3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
 4. Operazioni, Simulatori e Regolamento (§3.4–3.6).
 5. Area admin (§4).

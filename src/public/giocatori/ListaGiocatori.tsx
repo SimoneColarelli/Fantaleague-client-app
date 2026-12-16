@@ -3,7 +3,7 @@ import type { VistaGiocatore, VistaLega } from '../../shared/lega';
 import { conSegno, data, numero } from '../../ui/formato';
 import { posizioneMantra, RuoliMantra } from '../../ui/RuoliMantra';
 
-export type Ordine = 'ruolo' | 'scadenza' | 'dq' | 'valore';
+export type Ordine = 'ruolo' | 'quotazione' | 'acquisto' | 'dq' | 'valore';
 
 type Confronto = (a: VistaGiocatore, b: VistaGiocatore) => number;
 
@@ -15,14 +15,15 @@ const perRuolo: Confronto = (a, b) =>
 
 const per: Record<Ordine, Confronto> = {
   ruolo: perRuolo,
-  scadenza: (a, b) => a.contratto.scadenza.localeCompare(b.contratto.scadenza) || perRuolo(a, b),
+  quotazione: (a, b) => b.contratto.quotazione - a.contratto.quotazione || perRuolo(a, b),
+  acquisto: (a, b) => b.contratto.prezzoAcquisto - a.contratto.prezzoAcquisto || perRuolo(a, b),
   dq: (a, b) => b.contratto.dq - a.contratto.dq || perRuolo(a, b),
   valore: (a, b) => b.contratto.valoreSvincolo - a.contratto.valoreSvincolo || perRuolo(a, b),
 };
 
-/** Colonne: giocatore, poi (dagli schermi medi) quotazione e acquisto, poi scadenza, dq e valore. */
+/** Colonne: giocatore, quotazione, (dagli schermi medi) acquisto, poi dq e valore. */
 const GRIGLIA =
-  'grid grid-cols-[minmax(0,1fr)_40px_36px_48px] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_56px_96px_56px_48px_64px] md:gap-x-4';
+  'grid grid-cols-[minmax(0,1fr)_40px_36px_52px] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_56px_96px_48px_64px] md:gap-x-4';
 
 /** Il prestito da segnalare accanto al nome: le etichette servono solo a questo. */
 function prestito(g: VistaGiocatore, lega: VistaLega, squadraId: number | undefined): string {
@@ -49,23 +50,22 @@ function Intestazione({
 }) {
   if (!colonna) return <span className={`text-xs text-tenue ${className}`}>{children}</span>;
   const attiva = colonna === ordine;
-  const verso = colonna === 'scadenza' ? '↑' : '↓';
   return (
     <button
       type="button"
       onClick={() => onOrdina(colonna)}
       aria-pressed={attiva}
-      className={`-my-2 py-2 text-xs transition-colors ${attiva ? 'font-medium text-dato' : 'text-tenue hover:text-secondario'} ${className}`}
+      className={`-my-2 py-2 text-xs whitespace-nowrap transition-colors ${attiva ? 'font-medium text-dato' : 'text-tenue hover:text-secondario'} ${className}`}
     >
       {children}
-      {attiva && colonna !== 'ruolo' && <span aria-hidden="true"> {verso}</span>}
+      {attiva && colonna !== 'ruolo' && <span aria-hidden="true"> ↓</span>}
     </button>
   );
 }
 
 /**
  * Lista dei giocatori come quella di Fantacalcio.it, senza foto: nome,
- * squadra di Serie A e ruoli Mantra a sinistra; scadenza, dq e valore di
+ * squadra di Serie A e ruoli Mantra a sinistra; quotazione, dq e valore di
  * svincolo (in evidenza) a destra. Si ordina toccando l'intestazione.
  */
 export function ListaGiocatori({
@@ -84,7 +84,7 @@ export function ListaGiocatori({
   /** Nome della lista per gli screen reader. */
   etichetta: string;
   onApri: (giocatoreId: number) => void;
-  /** Ordine condiviso fra più liste della stessa pagina; senza, la lista ha il suo. */
+  /** Ordine scelto dalla pagina (condiviso fra più liste, o tenuto nell'indirizzo); senza, la lista ha il suo. */
   ordine?: Ordine;
   onOrdina?: (o: Ordine) => void;
 }) {
@@ -95,23 +95,23 @@ export function ListaGiocatori({
 
   return (
     <div className="-mx-4 md:mx-0">
-      <div className={`${GRIGLIA} h-10 border-b border-linea px-4 text-right md:px-3`}>
+      {/* L'intestazione resta in vista mentre si scorre, sotto la barra in alto del telefono. */}
+      <div
+        className={`${GRIGLIA} sticky top-[calc(57px+env(safe-area-inset-top))] z-10 h-10 border-b border-linea bg-fondo px-4 text-right md:px-3 lg:top-0`}
+      >
         <Intestazione colonna="ruolo" ordine={ordine} onOrdina={setOrdine} className="text-left">
           Giocatore
         </Intestazione>
-        <Intestazione ordine={ordine} onOrdina={setOrdine} className="hidden md:block">
+        <Intestazione colonna="quotazione" ordine={ordine} onOrdina={setOrdine}>
           Quot.
         </Intestazione>
-        <Intestazione ordine={ordine} onOrdina={setOrdine} className="hidden md:block">
+        <Intestazione colonna="acquisto" ordine={ordine} onOrdina={setOrdine} className="hidden md:block">
           Acquisto
-        </Intestazione>
-        <Intestazione colonna="scadenza" ordine={ordine} onOrdina={setOrdine}>
-          Scad.
         </Intestazione>
         <Intestazione colonna="dq" ordine={ordine} onOrdina={setOrdine}>
           Dq
         </Intestazione>
-        <Intestazione colonna="valore" ordine={ordine} onOrdina={setOrdine}>
+        <Intestazione colonna="valore" ordine={ordine} onOrdina={setOrdine} className="text-center">
           Valore
         </Intestazione>
       </div>
@@ -139,19 +139,23 @@ export function ListaGiocatori({
                   </span>
                   <span className="mt-0.5 block truncate text-sm text-tenue">
                     {c.giocatore.squadraSerieA}
-                    {fantasquadra && ` · ${fantasquadra}`}
+                    {fantasquadra && (
+                      <>
+                        {' · '}
+                        <span className="font-medium text-secondario">{fantasquadra}</span>
+                      </>
+                    )}
                     {g.stato === 'fuori_serie_a' && <span className="text-avviso"> · Fuori Serie A</span>}
                   </span>
                   <RuoliMantra giocatore={c.giocatore} className="mt-1.5" />
                 </span>
-                <span className="num hidden text-right text-secondario md:block">{numero(c.quotazione)}</span>
+                <span className="num text-right text-secondario">{numero(c.quotazione)}</span>
                 <span className="num hidden text-right text-sm text-secondario md:block">
                   {numero(c.prezzoAcquisto)}
                   <span className="block text-xs text-tenue">{data(c.dataAcquisto)}</span>
                 </span>
-                <span className="num text-right text-secondario">{c.scadenza.slice(0, 4)}</span>
                 <span className="num text-right text-secondario">{conSegno(c.dq)}</span>
-                <span className="num text-right text-lg font-bold text-dato">{numero(c.valoreSvincolo)}</span>
+                <span className="num text-center text-lg font-bold text-dato">{numero(c.valoreSvincolo)}</span>
               </button>
             </li>
           );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { numero } from './formato';
 
 export interface VoceBarra {
   etichetta: string;
@@ -15,15 +16,18 @@ export interface VoceBarra {
 export function BarraNumeri({
   etichetta,
   voci,
+  sfondo = 'bg-superficie',
   className = '',
 }: {
   /** Nome della barra per gli screen reader. */
   etichetta: string;
   voci: VoceBarra[];
+  /** Dentro un pannello scuro serve uno sfondo più chiaro. */
+  sfondo?: string;
   className?: string;
 }) {
   return (
-    <dl aria-label={etichetta} className={`flex rounded-3xl bg-superficie py-4 ${className}`}>
+    <dl aria-label={etichetta} className={`flex rounded-3xl py-4 ${sfondo} ${className}`}>
       {voci.map((v, i) => (
         <div
           key={v.etichetta}
@@ -35,5 +39,15 @@ export function BarraNumeri({
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Un importo in grande con l'unità di misura accanto, più piccola. */
+export function InFm({ valore }: { valore: number }) {
+  return (
+    <>
+      {numero(valore)}
+      <span className="ml-1 text-sm font-semibold text-tenue">fm</span>
+    </>
   );
 }

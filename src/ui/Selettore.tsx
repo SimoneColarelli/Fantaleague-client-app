@@ -1,10 +1,12 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { IconaChiudi, IconaGiu, IconaSpunta } from './Icone';
 
 export interface OpzioneSelettore {
   valore: string;
   testo: string;
   dettaglio?: string;
+  /** Prima del testo nell'elenco, per esempio il cerchietto di un ruolo. */
+  prima?: ReactNode;
 }
 
 /**
@@ -17,6 +19,7 @@ export function Selettore({
   valore,
   opzioni,
   onCambia,
+  piccolo = false,
   className = '',
 }: {
   /** Cosa si sceglie, per esempio «Fantasquadra»: titolo del pannello e nome del pulsante. */
@@ -24,6 +27,8 @@ export function Selettore({
   valore: string;
   opzioni: OpzioneSelettore[];
   onCambia: (valore: string) => void;
+  /** Pillola bassa, per i filtri di una lista. */
+  piccolo?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -37,13 +42,15 @@ export function Selettore({
         type="button"
         aria-haspopup="dialog"
         onClick={() => ref.current?.showModal()}
-        className={`flex h-14 w-full items-center gap-3 rounded-full bg-superficie pr-5 pl-6 text-left transition-colors hover:bg-rialzo active:bg-attivo ${className}`}
+        className={`flex w-full items-center rounded-full bg-superficie text-left transition-colors hover:bg-rialzo active:bg-attivo ${
+          piccolo ? 'h-11 gap-2 pr-3.5 pl-4' : 'h-14 gap-3 pr-5 pl-6'
+        } ${className}`}
       >
-        <span className="min-w-0 flex-1 truncate text-base font-semibold">
+        <span className={`min-w-0 flex-1 truncate ${piccolo ? 'text-sm font-medium' : 'text-base font-semibold'}`}>
           <span className="sr-only">{etichetta}: </span>
           {scelta?.testo}
         </span>
-        <IconaGiu className="size-5 flex-none text-secondario" />
+        <IconaGiu className={`flex-none text-secondario ${piccolo ? 'size-4' : 'size-5'}`} />
       </button>
 
       <dialog
@@ -81,8 +88,9 @@ export function Selettore({
                     if (!attiva) onCambia(o.valore);
                     chiudi();
                   }}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-rialzo active:bg-attivo"
+                  className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-1.5 text-left transition-colors hover:bg-rialzo active:bg-attivo"
                 >
+                  {o.prima && <span className="flex-none">{o.prima}</span>}
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-base ${attiva ? 'font-semibold text-dato' : 'font-medium'}`}>
                       {o.testo}

@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import type { Parametri } from '../../domain/tipi';
 import type { VistaGiocatore, VistaSquadra } from '../../shared/lega';
-import { BarraNumeri } from '../../ui/BarraNumeri';
-import { numero, percentualeConSegno, plurale } from '../../ui/formato';
+import { BarraNumeri, InFm } from '../../ui/BarraNumeri';
+import { percentualeConSegno, plurale } from '../../ui/formato';
 import { IconaAttenzione, IconaFatto } from '../../ui/Icone';
 
 /**
@@ -67,18 +67,18 @@ export function Intestazione({
           )}
         </div>
         <p
-          className="flex flex-none items-center gap-1"
+          className="flex flex-none items-center gap-1.5 rounded-full bg-accento/20 py-1.5 pr-3.5 pl-3"
           aria-label={
             mercatoAperto
               ? 'Cambi dei convocati illimitati: mercato aperto'
               : `${liberi} cambi dei convocati disponibili su ${max}`
           }
         >
-          <span aria-hidden="true" className="num text-2xl leading-7 font-bold">
+          <span aria-hidden="true" className="num text-xl leading-6 font-bold">
             {mercatoAperto ? '∞' : `${liberi}/${max}`}
           </span>
           {/* Sul telefono va su due righe corte, per lasciare spazio a nome ed esito. */}
-          <span aria-hidden="true" className="w-min text-[11px] leading-tight text-tenue sm:w-auto sm:text-sm">
+          <span aria-hidden="true" className="w-min text-[11px] leading-tight text-primario sm:w-auto sm:text-sm">
             cambi disponibili
           </span>
         </p>
@@ -102,16 +102,6 @@ function Scostamento({ valore }: { valore: number }) {
       {percentualeConSegno(valore)}
       <span className="sr-only"> sulla media di lega</span>
     </span>
-  );
-}
-
-/** Un importo in grande con l'unità di misura accanto, più piccola. */
-function InFm({ valore }: { valore: number }) {
-  return (
-    <>
-      {numero(valore)}
-      <span className="ml-1 text-sm font-semibold text-tenue">fm</span>
-    </>
   );
 }
 

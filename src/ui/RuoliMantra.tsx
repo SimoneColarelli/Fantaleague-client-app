@@ -4,6 +4,22 @@ import type { GiocatoreApi } from '../shared/api';
 /** I ruoli Mantra, dal portiere alle punte: l'ordine delle liste dei giocatori. */
 export const ORDINE_MANTRA = ['Por', 'Dc', 'Dd', 'Ds', 'B', 'E', 'M', 'C', 'T', 'W', 'A', 'Pc'] as const;
 
+/** I nomi dei ruoli Mantra, per il filtro della pagina Giocatori. */
+export const NOMI_MANTRA: Record<(typeof ORDINE_MANTRA)[number], string> = {
+  Por: 'Portiere',
+  Dc: 'Difensore centrale',
+  Dd: 'Difensore destro',
+  Ds: 'Difensore sinistro',
+  B: 'Braccetto',
+  E: 'Esterno',
+  M: 'Mediano',
+  C: 'Centrocampista',
+  T: 'Trequartista',
+  W: 'Ala',
+  A: 'Attaccante',
+  Pc: 'Punta centrale',
+};
+
 /** Per i pochi giocatori senza ruoli Mantra nel listone. */
 const DA_CLASSICO: Record<Ruolo, string> = { P: 'Por', D: 'Dc', C: 'C', A: 'A' };
 
@@ -36,6 +52,20 @@ export function posizioneMantra(g: ConRuoli): number {
   return i < 0 ? ORDINE_MANTRA.length : i;
 }
 
+/** Un ruolo Mantra nel suo cerchietto colorato; solo decorativo. */
+export function CerchioRuolo({ ruolo }: { ruolo: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[11px] leading-none font-semibold ${
+        COLORE[ruolo] ?? 'bg-rialzo text-secondario'
+      }`}
+    >
+      {ruolo}
+    </span>
+  );
+}
+
 /** I ruoli Mantra in cerchietti colorati. */
 export function RuoliMantra({ giocatore, className = '' }: { giocatore: ConRuoli; className?: string }) {
   const ruoli = ruoliDi(giocatore);
@@ -43,15 +73,7 @@ export function RuoliMantra({ giocatore, className = '' }: { giocatore: ConRuoli
     <span className={`flex items-center gap-1 ${className}`}>
       <span className="sr-only">Ruoli {ruoli.join(', ')}</span>
       {ruoli.map((r) => (
-        <span
-          key={r}
-          aria-hidden="true"
-          className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[11px] leading-none font-semibold ${
-            COLORE[r] ?? 'bg-rialzo text-secondario'
-          }`}
-        >
-          {r}
-        </span>
+        <CerchioRuolo key={r} ruolo={r} />
       ))}
     </span>
   );

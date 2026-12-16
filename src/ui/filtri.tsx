@@ -6,7 +6,7 @@ export function semplice(testo: string): string {
 }
 
 const SELECT =
-  'h-10 w-full min-w-0 appearance-none truncate rounded-full bg-superficie pr-9 pl-4 text-sm text-testo transition-colors hover:bg-rialzo';
+  'h-11 w-full min-w-0 appearance-none truncate rounded-full bg-superficie pr-9 pl-4 text-sm text-testo transition-colors hover:bg-rialzo';
 
 /** Menu a tendina di un filtro, con l'etichetta letta dagli screen reader. */
 export function Selezione({
@@ -61,7 +61,7 @@ export function CampoRicerca({
         onChange={(e) => onCambia(e.target.value)}
         placeholder={segnaposto}
         enterKeyHint="search"
-        className="h-10 w-full rounded-full bg-superficie pr-10 pl-10 text-sm text-testo transition-colors outline-none hover:bg-rialzo focus-visible:outline-2 focus-visible:outline-testo [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 w-full rounded-full bg-superficie pr-10 pl-10 text-sm text-testo transition-colors outline-none hover:bg-rialzo focus-visible:outline-2 focus-visible:outline-testo [&::-webkit-search-cancel-button]:hidden"
       />
       {valore && (
         <button
