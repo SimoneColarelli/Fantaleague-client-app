@@ -1,7 +1,7 @@
 // Letture per le API pubbliche (§7). Restituiscono dati grezzi, senza valori
 // che dipendono dalla data di oggi: così una risposta in cache resta giusta.
 
-import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import * as s from '../db/schema';
 import { FASCE_PREDEFINITE } from '../src/domain/fasce';
@@ -60,10 +60,22 @@ export async function leggiDati(db: Db): Promise<DatiApi> {
       .where(isNull(s.contratti.chiusoIl))
       .orderBy(asc(s.contratti.id)),
     db
-      .select({ fantasquadraId: s.cambiConvocati.fantasquadraId, conteggiati: count() })
+      .select({
+        id: s.cambiConvocati.id,
+        fantasquadraId: s.cambiConvocati.fantasquadraId,
+        giocatoreId: s.giocatori.id,
+        nome: s.giocatori.nome,
+        ruolo: s.giocatori.ruolo,
+        ruoli: s.giocatori.ruoli,
+        azione: s.cambiConvocati.azione,
+        conteggiato: s.cambiConvocati.conteggiato,
+        il: istanteIso(s.cambiConvocati.creatoIl),
+      })
       .from(s.cambiConvocati)
-      .where(and(eq(s.cambiConvocati.conteggiato, true), inArray(s.cambiConvocati.periodoId, periodoCorrente)))
-      .groupBy(s.cambiConvocati.fantasquadraId),
+      .innerJoin(s.contratti, eq(s.contratti.id, s.cambiConvocati.contrattoId))
+      .innerJoin(s.giocatori, eq(s.giocatori.id, s.contratti.giocatoreId))
+      .where(inArray(s.cambiConvocati.periodoId, periodoCorrente))
+      .orderBy(desc(s.cambiConvocati.creatoIl), asc(s.cambiConvocati.id)),
   ]);
 
   const parametri = righeParametri[0];
@@ -117,7 +129,7 @@ export async function leggiDati(db: Db): Promise<DatiApi> {
       convocato: c.convocato,
       prestito: p ? { id: p.id, fantasquadraId: p.fantasquadraId, dataInizio: p.dataInizio, dataFine: p.dataFine } : null,
     })),
-    cambiConvocati: cambi.map((r) => ({ fantasquadraId: r.fantasquadraId, conteggiati: Number(r.conteggiati) })),
+    cambiConvocati: cambi,
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FASCE_PREDEFINITE } from '../domain/fasce';
 import { PARAMETRI_PREDEFINITI, type Ruolo } from '../domain/tipi';
-import type { ContrattoApi, DatiApi, PrestitoApi } from './api';
+import type { CambioConvocatoApi, ContrattoApi, DatiApi, PrestitoApi } from './api';
 import { vistaLega } from './lega';
 
 const OGGI = '2026-12-14';
@@ -67,9 +67,21 @@ function dati(tipo: 'mercato' | 'non_mercato' = 'non_mercato'): DatiApi {
       }),
       contratto(6, 'Portiere Due', 'P', 2, 10, { convocato: true }),
     ],
-    cambiConvocati: [{ fantasquadraId: 2, conteggiati: 1 }],
+    cambiConvocati: [
+      { ...CAMBIO, id: 2, azione: 'entrata', conteggiato: true },
+      { ...CAMBIO, id: 1, azione: 'uscita', conteggiato: false },
+    ],
   };
 }
+
+const CAMBIO: Omit<CambioConvocatoApi, 'id' | 'azione' | 'conteggiato'> = {
+  fantasquadraId: 2,
+  giocatoreId: 6,
+  nome: 'Portiere Due',
+  ruolo: 'P',
+  ruoli: ['Por'],
+  il: '2026-12-10T20:00:00.000Z',
+};
 
 describe('vistaLega', () => {
   it('stato di ogni giocatore e lista in cui sta oggi', () => {
@@ -113,6 +125,7 @@ describe('vistaLega', () => {
     expect(chiuso.mercatoAperto).toBe(false);
     expect(chiuso.squadre[0]!.avvisi).toContain('Rosa sotto il minimo: 2 giocatori su 23.');
     expect(chiuso.squadre.map((q) => q.cambiUsati)).toEqual([0, 1]);
+    expect(chiuso.squadre.map((q) => q.cambi.map((c) => c.id))).toEqual([[], [2, 1]]);
 
     const aperto = vistaLega(dati('mercato'), OGGI);
     expect(aperto.mercatoAperto).toBe(true);

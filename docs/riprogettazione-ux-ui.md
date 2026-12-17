@@ -80,7 +80,7 @@ Dall'alto in basso, sul telefono:
 - **Sotto il nome non c'è più la frase sulla rosa.** L'esito diventa un'etichetta accanto al nome:
   - ✓ verde «Rosa in regola»;
   - ⚠ gialla «Rosa in eccesso» se i giocatori in rosa superano il massimo, oggi 35. Il limite si prende dai parametri, così segue un eventuale cambio.
-- **Cambi dei convocati a destra, sulla riga del nome,** ben visibili: «2/2», «1/2» o «0/2» con «cambi disponibili» a destra del numero (sul telefono su due righe corte). Durante il mercato mostra «∞». Sul telefono, con i nomi più lunghi, l'etichetta dell'esito va sotto il nome.
+- **Cambi dei convocati a destra, sulla riga del nome,** ben visibili: «2/2», «1/2» o «0/2» con «cambi disponibili» a destra del numero (sul telefono su due righe corte). Durante il mercato mostra «∞». Sul telefono, con i nomi più lunghi, l'etichetta dell'esito va sotto il nome. Toccando la pillola (ha una freccia) si apre dal basso l'elenco dei cambi del periodo (*17/12/2026*): un riquadro per salvataggio con giorno e ora, «Esce» in rosso e «Entra» in verde accanto al nome, i ruoli Mantra a destra e in alto quanti cambi ha contato.
 - **Crediti, valore rosa e patrimonio** vanno nella barra come in Leghe 1, con l'unità «fm» accanto a ogni numero. (Modifica del 16/12/2026: «FM» è diventato «Crediti».)
 - **Rosa e convocati.** Resta la grafica a caselle, in una sola fila senza la divisione per ruolo:
   - prima i convocati in blu, poi i non convocati in grigio, poi i posti liberi tratteggiati;
@@ -197,7 +197,7 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
   - tolte la card del sito pubblico e le scorciatoie per Backup e Regolamento (restano nelle Impostazioni).
 - **Rose** (*fatta il 16/12/2026*):
   - titolo senza sottotitolo; la squadra si sceglie con la stessa pillola grande della home pubblica (nell'elenco, sotto il nome, «modifiche da salvare» per le squadre toccate);
-  - una sola barra con In rosa, Convocati e Cambi (con i limiti sotto; rosso se fuori dai limiti, «Liberi» a mercato aperto). Il numero dei portieri non c'è più: se mancano, lo dice l'avviso arancione sotto la barra;
+  - una sola barra con In rosa, Convocati e Cambi (con i limiti sotto; rosso se fuori dai limiti, «Liberi» a mercato aperto). Il numero dei portieri non c'è più: se mancano, lo dice l'avviso arancione sotto la barra. La casella «Cambi» ha una freccia e apre lo stesso elenco dei cambi del periodo del sito (*17/12/2026*);
   - un solo elenco in ordine di ruolo Mantra, senza i gruppi per ruolo: nome, squadra di Serie A e sotto i ruoli; gli interruttori Serie A e Conv. in azzurro chiaro come in Leghe 2.
 - **Mercato** (*fatto il 16/12/2026*): segmenti Operazioni, Aggiornamenti e Asta; quello scelto si accende della tinta della sua azione.
   - **Operazioni:** la scelta del tipo è una griglia di riquadri con l'icona colorata (3 colonne sul telefono, 6 sui desktop) al posto delle pillole che scorrono di lato. Sotto, le ultime operazioni con l'icona del tipo e «Annulla» sulla più recente;

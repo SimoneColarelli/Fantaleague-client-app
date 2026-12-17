@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Parametri } from '../../domain/tipi';
 import type { VistaGiocatore, VistaSquadra } from '../../shared/lega';
 import { BarraNumeri, InFm } from '../../ui/BarraNumeri';
 import { percentualeConSegno, plurale } from '../../ui/formato';
-import { IconaAttenzione, IconaFatto } from '../../ui/Icone';
+import { PannelloCambi } from '../../ui/CambiConvocati';
+import { IconaAttenzione, IconaAvanti, IconaFatto } from '../../ui/Icone';
 
 /**
  * L'esito della rosa in breve, accanto al nome: in regola, o il primo
@@ -24,19 +25,23 @@ const ETICHETTA = 'inline-flex h-6 flex-none items-center gap-1 rounded-full pr-
 
 /**
  * Nome della squadra con l'esito della rosa e, sulla stessa riga a destra,
- * i cambi dei convocati ancora disponibili (∞ a mercato aperto). Se la rosa
- * non è in regola, toccando l'esito si leggono gli avvisi completi.
+ * i cambi dei convocati ancora disponibili (∞ a mercato aperto): toccandoli
+ * si apre l'elenco dei cambi del periodo. Se la rosa non è in regola,
+ * toccando l'esito si leggono gli avvisi completi.
  */
 export function Intestazione({
   vista,
   parametri,
   mercatoAperto,
+  inizioPeriodo,
 }: {
   vista: VistaSquadra;
   parametri: Parametri;
   mercatoAperto: boolean;
+  inizioPeriodo: string | null;
 }) {
   const [avvisiAperti, setAvvisiAperti] = useState(false);
+  const pannelloCambi = useRef<HTMLDialogElement>(null);
   const idAvvisi = useId();
   const esito = mercatoAperto ? null : esitoRosa(vista, parametri);
   const max = parametri.maxCambiNonMercato;
@@ -66,13 +71,16 @@ export function Intestazione({
             </button>
           )}
         </div>
-        <p
-          className="flex flex-none items-center gap-1.5 rounded-full bg-accento/20 py-1.5 pr-3.5 pl-3"
-          aria-label={
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => pannelloCambi.current?.showModal()}
+          className="flex flex-none items-center gap-1.5 rounded-full bg-accento/20 py-1.5 pr-2 pl-3 text-left transition-colors hover:bg-accento/30 active:bg-accento/40"
+          aria-label={`${
             mercatoAperto
               ? 'Cambi dei convocati illimitati: mercato aperto'
               : `${liberi} cambi dei convocati disponibili su ${max}`
-          }
+          }. Apri l'elenco dei cambi del periodo`}
         >
           <span aria-hidden="true" className="num text-xl leading-6 font-bold">
             {mercatoAperto ? '∞' : `${liberi}/${max}`}
@@ -81,7 +89,17 @@ export function Intestazione({
           <span aria-hidden="true" className="w-min text-[11px] leading-tight text-primario sm:w-auto sm:text-sm">
             cambi disponibili
           </span>
-        </p>
+          <IconaAvanti className="size-4 flex-none text-primario" />
+        </button>
+        <PannelloCambi
+          pannello={pannelloCambi}
+          squadra={vista.squadra.nome}
+          cambi={vista.cambi}
+          usati={vista.cambiUsati}
+          max={max}
+          mercatoAperto={mercatoAperto}
+          inizioPeriodo={inizioPeriodo}
+        />
       </div>
       {esito && !esito.inRegola && avvisiAperti && (
         <ul id={idAvvisi} className="mt-3 space-y-1.5 rounded-2xl bg-avviso-fondo px-4 py-3 text-sm text-avviso">

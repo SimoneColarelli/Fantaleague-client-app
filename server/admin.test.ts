@@ -302,6 +302,14 @@ describe('admin: convocati e Serie A', () => {
       ['entrata', true],
       ['entrata', true],
     ]);
+    // Nei dati pubblici i cambi arrivano con il giocatore e lo stesso istante per un salvataggio.
+    const pubblici = (await dati(app)).cambiConvocati;
+    expect(pubblici.map((c) => [c.nome, c.azione])).toEqual([
+      [convocati[0]!.giocatore.nome, 'uscita'],
+      [nonConvocati[0]!.giocatore.nome, 'entrata'],
+      [nonConvocati[1]!.giocatore.nome, 'entrata'],
+    ]);
+    expect(new Set(pubblici.map((c) => c.il)).size).toBe(1);
 
     // La terza entrata supera il massimo: non si salva niente.
     const troppi = await esito(
@@ -317,7 +325,8 @@ describe('admin: convocati e Serie A', () => {
     expect(await cambi()).toHaveLength(3);
     const d = await dati(app);
     expect(d.contratti.find((c) => c.id === convocati[1]!.id)!.convocato).toBe(true);
-    expect(d.cambiConvocati.find((c) => c.fantasquadraId === convocati[0]!.fantasquadraId)?.conteggiati).toBe(2);
+    const squadra = convocati[0]!.fantasquadraId;
+    expect(d.cambiConvocati.filter((c) => c.fantasquadraId === squadra && c.conteggiato)).toHaveLength(2);
   });
 
   it('a mercato aperto le entrate non contano', async () => {

@@ -439,7 +439,8 @@ describe('operazioni: annullamento', () => {
     await esito(
       await scrivi(app, 'POST', '/api/admin/rose', { modifiche: [{ contrattoId: thuram.id, convocato: true }] }),
     );
-    const cambi = (d: DatiAdminApi) => d.cambiConvocati.find((c) => c.fantasquadraId === DELOREAN)?.conteggiati;
+    const cambi = (d: DatiAdminApi) =>
+      d.cambiConvocati.filter((c) => c.fantasquadraId === DELOREAN && c.conteggiato).length;
     expect(cambi(await dati(app))).toBe(1);
 
     await annullaUltima(app);

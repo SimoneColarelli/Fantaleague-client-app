@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { isConvocato } from '../domain/rosa';
 import type { DataIso } from '../domain/tipi';
@@ -6,6 +6,7 @@ import type { DatiAdminApi, EsitoScritturaApi, ModificheRose } from '../shared/a
 import type { DatiApi } from '../shared/api';
 import { contrattoRosa, vistaLega, type VistaGiocatore, type VistaLega, type VistaSquadra } from '../shared/lega';
 import { BarraNumeri } from '../ui/BarraNumeri';
+import { PannelloCambi } from '../ui/CambiConvocati';
 import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
 import { IconaAttenzione, IconaGiu } from '../ui/Icone';
@@ -209,6 +210,11 @@ function Riepilogo({
   }).length;
   const cambi = vista.cambiUsati + (lega.mercatoAperto ? 0 : entrate);
   const troppi = !lega.mercatoAperto && cambi > p.maxCambiNonMercato;
+  const pannelloCambi = useRef<HTMLDialogElement>(null);
+  const apri = {
+    onClick: () => pannelloCambi.current?.showModal(),
+    descrizione: "apri l'elenco dei cambi del periodo",
+  };
 
   const fuori = (n: number, min: number, max: number) => (n < min || n > max ? 'text-negativo' : '');
 
@@ -228,9 +234,10 @@ function Riepilogo({
             nota: <span className="text-tenue">{`${p.minConvocati}–${p.maxConvocati}`}</span>,
           },
           lega.mercatoAperto
-            ? { etichetta: 'Cambi', valore: 'Liberi', nota: <span className="text-tenue">mercato aperto</span> }
+            ? { etichetta: 'Cambi', valore: 'Liberi', nota: <span className="text-tenue">mercato aperto</span>, apri }
             : {
                 etichetta: 'Cambi',
+                apri,
                 valore: (
                   <span className={troppi ? 'text-negativo' : ''}>
                     {cambi}
@@ -244,6 +251,15 @@ function Riepilogo({
                 ),
               },
         ]}
+      />
+      <PannelloCambi
+        pannello={pannelloCambi}
+        squadra={vista.squadra.nome}
+        cambi={vista.cambi}
+        usati={vista.cambiUsati}
+        max={p.maxCambiNonMercato}
+        mercatoAperto={lega.mercatoAperto}
+        inizioPeriodo={lega.inizioPeriodo}
       />
       {!lega.mercatoAperto && vista.avvisi.length > 0 && (
         <ul className="space-y-1.5 rounded-2xl bg-arancio-fondo px-4 py-3">

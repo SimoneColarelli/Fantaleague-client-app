@@ -9,7 +9,7 @@ import {
   type RiepilogoRosa,
 } from '../domain/rosa';
 import type { DataIso, Fascia, Parametri, Ruolo } from '../domain/tipi';
-import type { ContrattoApi, DatiApi, FantasquadraApi } from './api';
+import type { CambioConvocatoApi, ContrattoApi, DatiApi, FantasquadraApi } from './api';
 
 /**
  * Vista della lega calcolata dal client a partire da `/api/dati` e dalla data
@@ -49,6 +49,8 @@ export interface VistaSquadra {
   avvisi: string[];
   /** Cambi dei convocati che contano nel periodo corrente. */
   cambiUsati: number;
+  /** Giocatori entrati tra i convocati o usciti nel periodo corrente, dal più recente. */
+  cambi: CambioConvocatoApi[];
   /** Giocatori nella lista della squadra: i suoi non prestati e quelli presi in prestito. */
   lista: VistaGiocatore[];
   /** Giocatori di proprietà in prestito ad altre squadre. */
@@ -59,6 +61,8 @@ export interface VistaLega {
   oggi: DataIso;
   versione: number;
   mercatoAperto: boolean;
+  /** Istante ISO in cui si è aperto il periodo corrente (di mercato o no). */
+  inizioPeriodo: string | null;
   parametri: Parametri;
   fasce: Fascia[];
   medie: Valori;
@@ -107,7 +111,6 @@ export function vistaLega(dati: DatiApi, oggi: DataIso): VistaLega {
   const statistiche = statisticheLega(
     attive.map((q, i) => ({ id: q.id, fm: q.fm, valoreRosa: riepiloghi[i]!.valoreRosa })),
   );
-  const cambi = new Map(dati.cambiConvocati.map((c) => [c.fantasquadraId, c.conteggiati]));
 
   const squadre = attive.map((squadra, i): VistaSquadra => {
     const riepilogo = riepiloghi[i]!;
@@ -118,7 +121,8 @@ export function vistaLega(dati: DatiApi, oggi: DataIso): VistaLega {
       valori,
       scostamenti,
       avvisi: avvisiRosa(riepilogo, dati.parametri, mercatoAperto),
-      cambiUsati: cambi.get(squadra.id) ?? 0,
+      cambiUsati: dati.cambiConvocati.filter((c) => c.fantasquadraId === squadra.id && c.conteggiato).length,
+      cambi: dati.cambiConvocati.filter((c) => c.fantasquadraId === squadra.id),
       lista: giocatori.filter((g) => g.listaId === squadra.id).sort(confrontaPerRuolo),
       prestatiAltrove: giocatori
         .filter((g) => g.contratto.fantasquadraId === squadra.id && g.listaId !== squadra.id)
@@ -130,6 +134,7 @@ export function vistaLega(dati: DatiApi, oggi: DataIso): VistaLega {
     oggi,
     versione: dati.versione,
     mercatoAperto,
+    inizioPeriodo: dati.periodo?.inizio ?? null,
     parametri: dati.parametri,
     fasce: dati.fasce,
     medie: statistiche.medie,

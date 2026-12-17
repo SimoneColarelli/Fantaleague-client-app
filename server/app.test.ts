@@ -151,7 +151,7 @@ describe('api pubbliche sui dati migrati', () => {
     expect(lauriente!.giocatore.ruoli.length).toBeGreaterThan(0);
   });
 
-  it('dati: il prestito aperto arriva con le date, i cambi del periodo con il conteggio', async () => {
+  it('dati: il prestito aperto arriva con le date, i cambi del periodo con il giocatore', async () => {
     const [contratto] = await db
       .select()
       .from(s.contratti)
@@ -175,7 +175,19 @@ describe('api pubbliche sui dati migrati', () => {
       dataInizio: '2026-12-01',
       dataFine: '2027-06-30',
     });
-    expect(dati.cambiConvocati).toEqual([{ fantasquadraId: 2, conteggiati: 1 }]);
+    const [giocatore] = await db.select().from(s.giocatori).where(eq(s.giocatori.id, contratto!.giocatoreId));
+    expect(dati.cambiConvocati).toEqual([
+      expect.objectContaining({
+        fantasquadraId: 2,
+        giocatoreId: giocatore!.id,
+        nome: giocatore!.nome,
+        azione: 'entrata',
+        conteggiato: true,
+      }),
+      expect.objectContaining({ fantasquadraId: 2, giocatoreId: giocatore!.id, azione: 'uscita', conteggiato: false }),
+    ]);
+    expect(dati.cambiConvocati[0]!.ruoli).toEqual(giocatore!.ruoli);
+    expect(dati.cambiConvocati[0]!.il).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   });
 
   it('regolamento: l\'ultima versione, con il segnaposto della tabella fasce', async () => {

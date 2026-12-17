@@ -76,7 +76,12 @@ export function Fantasquadre() {
       />
 
       <div className="mt-5">
-        <Intestazione vista={vista} parametri={lega.parametri} mercatoAperto={lega.mercatoAperto} />
+        <Intestazione
+          vista={vista}
+          parametri={lega.parametri}
+          mercatoAperto={lega.mercatoAperto}
+          inizioPeriodo={lega.inizioPeriodo}
+        />
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">

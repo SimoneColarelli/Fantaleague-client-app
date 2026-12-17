@@ -406,6 +406,7 @@ Basta un solo errore e l'import non parte; l'anteprima elenca tutti gli errori.
 - **Massimo:** `max_cambi_non_mercato`, uguale per tutte le squadre. Oltre il massimo il cambio è bloccato.
 - Si può convocare solo un giocatore convocabile, cioè in rosa.
 - **A video:** "Cambi convocati x / max" nei periodi di non mercato, "Mercato aperto: cambi liberi" altrimenti.
+- **Elenco dei cambi del periodo** (deciso il 17/12/2026): toccando il contatore dei cambi, nella pagina della fantasquadra del sito e nella casella «Cambi» delle Rose dell'admin, si apre un pannello con i cambi della squadra nel periodo in corso, di mercato o no. Sono divisi per salvataggio, dal più recente: giorno e ora, chi esce e chi entra con i ruoli Mantra, e quanti cambi ha contato quel salvataggio.
 
 ### 5.11 Stato del mercato
 
@@ -462,7 +463,7 @@ L'azione admin **Processa scadenze**, con anteprima, chiude i contratti con scad
 | Endpoint | Contenuto |
 |---|---|
 | `/api/versione` | versione dei dati: l'app la confronta con quella della sua copia locale |
-| `/api/dati` | versione, periodo corrente e stato del mercato, parametri, fasce, fantasquadre con FM e palmarès, contratti aperti con anagrafica e prestiti, cambi convocati del periodo. Niente valori che dipendono dalla data di oggi: li calcola il client |
+| `/api/dati` | versione, periodo corrente e stato del mercato, parametri, fasce, fantasquadre con FM e palmarès, contratti aperti con anagrafica e prestiti, cambi convocati del periodo (uno per giocatore entrato o uscito, con nome, ruoli, se conta e l'istante del salvataggio). Niente valori che dipendono dalla data di oggi: li calcola il client |
 | `/api/operazioni` | operazioni non annullate di una stagione (`stagione`, per esempio `2026-27`; senza, la più recente che ha operazioni), dalla più recente, con l'elenco delle stagioni. Le operazioni con più di 20 righe arrivano senza righe, con il loro numero e gli id dei giocatori. I filtri per squadra, giocatore e tipo li applica il client. In cache con `Netlify-Vary: query=stagione` |
 | `/api/operazioni/:id` | dettaglio di un'operazione, con tutte le righe |
 | `/api/giocatori/:id/storico` | operazioni di un giocatore |

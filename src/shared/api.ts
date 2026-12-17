@@ -8,7 +8,7 @@ import type { DataIso, Fascia, Parametri, Ruolo } from '../domain/tipi';
  * Formato dei dati salvati nell'app. Va aumentato quando la forma delle
  * risposte cambia in modo incompatibile: la copia locale vecchia si scarta.
  */
-export const FORMATO_DATI = '1';
+export const FORMATO_DATI = '2';
 
 export interface VersioneApi {
   versione: number;
@@ -72,10 +72,20 @@ export interface PeriodoApi {
   inizio: string;
 }
 
-export interface CambiConvocatiApi {
+/** Un giocatore entrato tra i convocati o uscito, nel periodo corrente. */
+export interface CambioConvocatoApi {
+  id: number;
+  /** La squadra nella cui lista sta il giocatore (per un prestito, quella che lo ha preso). */
   fantasquadraId: number;
-  /** Cambi che contano per il limite nel periodo corrente. */
-  conteggiati: number;
+  giocatoreId: number;
+  nome: string;
+  ruolo: Ruolo;
+  ruoli: string[];
+  azione: 'entrata' | 'uscita';
+  /** Vero se conta per il limite di cambi del periodo. */
+  conteggiato: boolean;
+  /** Istante ISO del salvataggio: i cambi salvati insieme hanno lo stesso. */
+  il: string;
 }
 
 export interface DatiApi {
@@ -87,7 +97,8 @@ export interface DatiApi {
   fantasquadre: FantasquadraApi[];
   /** Contratti aperti, con l'anagrafica e l'eventuale prestito aperto. */
   contratti: ContrattoApi[];
-  cambiConvocati: CambiConvocatiApi[];
+  /** Cambi dei convocati del periodo corrente, dal più recente. */
+  cambiConvocati: CambioConvocatoApi[];
 }
 
 export interface RegolamentoApi {
