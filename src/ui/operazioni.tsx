@@ -107,7 +107,7 @@ export function CardOperazione({
         </p>
       )}
 
-      <div className={contenuto ? '' : 'mt-4'}>
+      <div className={contenuto && !isAggiornamento(op.tipo) ? '' : 'mt-4'}>
         {op.righe === null ? (
           <RigheDaCaricare op={op} ctx={ctx} rialzata={rialzata} />
         ) : (

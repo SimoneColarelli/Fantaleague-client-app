@@ -222,11 +222,16 @@ export function FlussoModale<R, A = AnteprimaOperazioneApi>({
   );
 }
 
-/** L'operazione calcolata dal server con la card dello storico, gli FM che cambiano e gli avvisi. */
+/**
+ * L'operazione calcolata dal server: prima gli avvisi, che negli aggiornamenti
+ * non devono finire in fondo a centinaia di righe, poi la card dello storico e
+ * gli FM che cambiano.
+ */
 function AnteprimaCard({ anteprima, lega }: { anteprima: AnteprimaOperazioneApi; lega: VistaLega }) {
   const cambiati = anteprima.fm.filter((s) => s.prima !== s.dopo);
   return (
     <div className="space-y-4" aria-live="polite">
+      <Avvisi avvisi={anteprima.avvisi} />
       <CardOperazione op={anteprima.operazione} nomi={lega.nomi} contenuto />
       {cambiati.length > 0 && (
         <ul className="space-y-1 rounded-2xl bg-rialzo px-4 py-3 text-sm">
@@ -241,7 +246,6 @@ function AnteprimaCard({ anteprima, lega }: { anteprima: AnteprimaOperazioneApi;
           ))}
         </ul>
       )}
-      <Avvisi avvisi={anteprima.avvisi} />
     </div>
   );
 }

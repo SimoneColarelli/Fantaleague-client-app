@@ -8,7 +8,7 @@ import type { VistaLega } from '../shared/lega';
 import { Barra, BloccoErrore } from '../ui/comuni';
 import { CardOperazione, isAggiornamento } from '../ui/operazioni';
 import { inviaJson, queryOperazioniAdmin, useScrittura } from './api';
-import { AZIONE_DEL_TIPO, Bolla } from './azioni';
+import { AZIONE_DEL_TIPO, Bolla, Tessera } from './azioni';
 import { ConDatiAdmin } from './comuni';
 import { MessaggioErrore, MessaggioEsito, Pulsante, Sezione } from './componenti';
 import { ModaleOperazione } from './modale';
@@ -38,16 +38,7 @@ export function SchedaOperazioni() {
     <div className="space-y-4">
       <div role="group" aria-label="Nuova operazione" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {TIPI.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => apri(t.id)}
-            className="flex flex-col items-center gap-2 rounded-2xl bg-superficie px-1 pt-3 pb-2.5 text-center transition-colors hover:bg-rialzo active:bg-attivo"
-          >
-            <Bolla azione={t.id} />
-            <span className="text-[13px] leading-4 font-semibold">{t.etichetta}</span>
-          </button>
+          <Tessera key={t.id} azione={t.id} etichetta={t.etichetta} onClick={() => apri(t.id)} />
         ))}
       </div>
       {esito && <MessaggioEsito esito={esito.esito} testo={esito.testo} />}

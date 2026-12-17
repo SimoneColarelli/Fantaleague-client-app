@@ -739,6 +739,7 @@ function ModuloMovimentoFm({ tipo, lega }: { tipo: InfoTipo; lega: VistaLega }) 
       testoEsito="Movimento registrato."
       anteprima={(a) => (
         <div className="space-y-4" aria-live="polite">
+          <Avvisi avvisi={a.avvisi} />
           <div>
             <p className="text-[15px] leading-5 font-semibold">{a.squadra}</p>
             <p className="mt-1 text-sm text-secondario">{etichetta}</p>
@@ -751,7 +752,6 @@ function ModuloMovimentoFm({ tipo, lega }: { tipo: InfoTipo; lega: VistaLega }) 
               <span className={`font-semibold ${a.fmDopo < 0 ? 'text-negativo' : ''}`}>{numero(a.fmDopo)}</span>
             </span>
           </p>
-          <Avvisi avvisi={a.avvisi} />
         </div>
       )}
     >

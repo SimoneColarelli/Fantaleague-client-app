@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import type { EsitoScritturaApi } from '../shared/admin';
 import { TitoloPagina } from '../ui/comuni';
 import { isAggiornamento } from '../ui/operazioni';
 import { Segmenti } from '../ui/Segmenti';
-import { ModuloAggiornamento } from './Aggiornamento';
-import { Bolla } from './azioni';
+import { ModuloAggiornamento, TIPI_AGGIORNAMENTO } from './Aggiornamento';
+import { Bolla, Tessera } from './azioni';
 import { ConDatiAdmin } from './comuni';
-import { Sezione } from './componenti';
+import { MessaggioEsito, Sezione } from './componenti';
+import { ModaleOperazione } from './modale';
 import { SchedaOperazioni, UltimeOperazioni } from './Operazioni';
 
 type Scheda = 'operazioni' | 'aggiornamenti' | 'asta';
@@ -38,7 +41,14 @@ export function Mercato() {
   );
 }
 
+/**
+ * Scheda Aggiornamenti: la spiegazione con i tre tipi di aggiornamento dal
+ * listone, ognuno apre la sua modale, e gli ultimi aggiornamenti.
+ */
 function SchedaAggiornamenti() {
+  const [aperto, setAperto] = useState<(typeof TIPI_AGGIORNAMENTO)[number] | null>(null);
+  const [esito, setEsito] = useState<{ testo: string; esito: EsitoScritturaApi } | null>(null);
+
   return (
     <ConDatiAdmin>
       {(lega) => (
@@ -49,13 +59,37 @@ function SchedaAggiornamenti() {
             titolo="Aggiornamento dal listone"
             descrizione="Carica il listone di Fantacalcio.it (file 1). Ogni tipo aggiorna anche ruoli, nome e squadra di Serie A; l’anteprima elenca ogni giocatore che cambia e segnala i cambi di ruolo. Prima di registrarlo si salva un backup."
           >
-            <ModuloAggiornamento lega={lega} />
+            <div role="group" aria-label="Nuovo aggiornamento" className="grid grid-cols-3 gap-2">
+              {TIPI_AGGIORNAMENTO.map((t) => (
+                <Tessera
+                  key={t.id}
+                  azione={t.azione}
+                  etichetta={t.etichetta}
+                  rialzata
+                  onClick={() => {
+                    setEsito(null);
+                    setAperto(t);
+                  }}
+                />
+              ))}
+            </div>
           </Sezione>
+          {esito && <MessaggioEsito esito={esito.esito} testo={esito.testo} />}
+          {aperto && (
+            <ModaleOperazione
+              titolo={aperto.titolo}
+              onChiudi={() => setAperto(null)}
+              onRegistrata={(testo, e) => setEsito({ testo, esito: e })}
+            >
+              <ModuloAggiornamento tipo={aperto.id} lega={lega} />
+            </ModaleOperazione>
+          )}
           <UltimeOperazioni
             lega={lega}
             titolo="Ultimi aggiornamenti"
             filtro={isAggiornamento}
             vuoto="Nessun aggiornamento registrato."
+            onAnnullata={() => setEsito(null)}
           />
         </div>
       )}

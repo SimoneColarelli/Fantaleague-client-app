@@ -201,6 +201,29 @@ export const IconaAggiornamento = (p: PropsIcona) => (
   </Icona>
 );
 
+/** Linea che sale: l'aggiornamento delle quotazioni. */
+export const IconaQuotazioni = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
+  </Icona>
+);
+
+/** Foglio con le righe: il listone, che dice chi è in Serie A. */
+export const IconaListone = (p: PropsIcona) => (
+  <Icona {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 9.5h18M3 15h18M9 4v16" />
+  </Icona>
+);
+
+/** Foglio con la freccia in su: un file da caricare. */
+export const IconaCarica = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+    <path d="M14 3v5h5M12 17.5v-6M9.5 14 12 11.5l2.5 2.5" />
+  </Icona>
+);
+
 /** Martelletto: l'asta. */
 export const IconaAsta = (p: PropsIcona) => (
   <Icona {...p}>

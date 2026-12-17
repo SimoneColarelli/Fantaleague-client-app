@@ -9,10 +9,12 @@ import {
   IconaAsta,
   IconaConvocati,
   IconaFinePrestito,
+  IconaListone,
   IconaMovimentoFm,
   IconaOperazioni,
   IconaPrestiti,
   IconaProlungamento,
+  IconaQuotazioni,
   IconaScadenze,
   IconaSvincolo,
 } from '../ui/Icone';
@@ -33,6 +35,10 @@ export const AZIONI = {
   'fine-prestito': { Icona: IconaFinePrestito, bolla: 'bg-op-fine-prestito/15 text-op-fine-prestito' },
   'movimento-fm': { Icona: IconaMovimentoFm, bolla: 'bg-op-movimento/15 text-op-movimento' },
   aggiornamenti: { Icona: IconaAggiornamento, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
+  // I tre aggiornamenti dal listone: la tinta degli aggiornamenti, ognuno con la sua icona.
+  'aggiornamento-totale': { Icona: IconaAggiornamento, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
+  'aggiornamento-quotazioni': { Icona: IconaQuotazioni, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
+  'aggiornamento-listone': { Icona: IconaListone, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
   asta: { Icona: IconaAsta, bolla: 'bg-op-asta/15 text-op-asta' },
   scadenze: { Icona: IconaScadenze, bolla: 'bg-op-scadenze/15 text-op-scadenze' },
 } satisfies Record<string, Azione>;
@@ -49,9 +55,9 @@ export const AZIONE_DEL_TIPO: Record<TipoOperazione, IdAzione> = {
   fine_prestito: 'fine-prestito',
   movimento_fm: 'movimento-fm',
   scadenze_contratti: 'scadenze',
-  aggiornamento_totale: 'aggiornamenti',
-  aggiornamento_quotazioni: 'aggiornamenti',
-  aggiornamento_serie_a: 'aggiornamenti',
+  aggiornamento_totale: 'aggiornamento-totale',
+  aggiornamento_quotazioni: 'aggiornamento-quotazioni',
+  aggiornamento_serie_a: 'aggiornamento-listone',
 };
 
 /** L'icona dell'azione in un cerchio della sua tinta. */
@@ -64,5 +70,35 @@ export function Bolla({ azione, piccola = false }: { azione: IdAzione; piccola?:
     >
       <Icona className={piccola ? 'size-4' : 'size-[22px]'} />
     </span>
+  );
+}
+
+/**
+ * Riquadro che apre la modale di un'azione: l'icona colorata e sotto il nome.
+ * `rialzata` dentro una card, dove serve uno sfondo più chiaro.
+ */
+export function Tessera({
+  azione,
+  etichetta,
+  onClick,
+  rialzata = false,
+}: {
+  azione: IdAzione;
+  etichetta: string;
+  onClick: () => void;
+  rialzata?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onClick}
+      className={`flex flex-col items-center gap-2 rounded-2xl px-1 pt-3 pb-2.5 text-center transition-colors ${
+        rialzata ? 'bg-rialzo hover:bg-attivo active:bg-controllo' : 'bg-superficie hover:bg-rialzo active:bg-attivo'
+      }`}
+    >
+      <Bolla azione={azione} />
+      <span className="text-[13px] leading-4 font-semibold">{etichetta}</span>
+    </button>
   );
 }
