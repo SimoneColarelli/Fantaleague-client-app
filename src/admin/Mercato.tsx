@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { EsitoScritturaApi } from '../shared/admin';
-import { TitoloPagina } from '../ui/comuni';
 import { isAggiornamento } from '../ui/operazioni';
 import { Segmenti } from '../ui/Segmenti';
 import { ModuloAggiornamento, TIPI_AGGIORNAMENTO } from './Aggiornamento';
 import { Bolla, Tessera } from './azioni';
-import { ConDatiAdmin } from './comuni';
+import { ConDatiAdmin, TitoloSezione } from './comuni';
 import { MessaggioEsito, Sezione } from './componenti';
 import { ModaleOperazione } from './modale';
 import { SchedaOperazioni, UltimeOperazioni } from './Operazioni';
@@ -27,7 +26,7 @@ export function Mercato() {
 
   return (
     <div className="space-y-5">
-      <TitoloPagina titolo="Mercato" />
+      <TitoloSezione titolo="Mercato" />
       <Segmenti
         etichetta="Sezioni del mercato"
         valore={scheda}

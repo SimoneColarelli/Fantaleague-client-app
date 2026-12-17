@@ -7,13 +7,12 @@ import type { DatiApi } from '../shared/api';
 import { contrattoRosa, vistaLega, type VistaGiocatore, type VistaLega, type VistaSquadra } from '../shared/lega';
 import { BarraNumeri } from '../ui/BarraNumeri';
 import { cambiFiniti, PannelloCambi } from '../ui/CambiConvocati';
-import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
 import { IconaAttenzione, IconaGiu } from '../ui/Icone';
 import { perRuoloMantra, RuoliMantra } from '../ui/RuoliMantra';
 import { Selettore } from '../ui/Selettore';
 import { inviaJson, useScrittura } from './api';
-import { ConDatiAdmin } from './comuni';
+import { ConDatiAdmin, TitoloSezione } from './comuni';
 import { Interruttore, MessaggioErrore, MessaggioEsito, Pulsante } from './componenti';
 
 type Modifica = { convocato?: boolean; inSerieA?: boolean };
@@ -47,7 +46,7 @@ function datiDopo(dati: DatiApi, modifiche: Modifiche, oggi: DataIso): DatiApi {
 export function Rose() {
   return (
     <div className="space-y-4">
-      <TitoloPagina titolo="Rose" />
+      <TitoloSezione titolo="Rose" />
       <ConDatiAdmin>{(lega, dati) => <EditorRose lega={lega} dati={dati} />}</ConDatiAdmin>
     </div>
   );

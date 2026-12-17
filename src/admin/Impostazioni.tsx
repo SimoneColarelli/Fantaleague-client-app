@@ -11,11 +11,10 @@ import { NOMI_PARAMETRI, validaParametri } from '../domain/parametri';
 import type { Fascia, Parametri } from '../domain/tipi';
 import { PAROLA_CONFERMA, type DatiAdminApi, type EsitoScritturaApi } from '../shared/admin';
 import type { VistaLega } from '../shared/lega';
-import { TitoloPagina } from '../ui/comuni';
 import { IconaMeno, IconaPiu } from '../ui/Icone';
 import { inviaJson, useScrittura } from './api';
 import { PaginaBackup, PaginaRegolamento } from './Backup';
-import { ConDatiAdmin } from './comuni';
+import { ConDatiAdmin, TitoloSezione } from './comuni';
 import { Campo, CLASSE_CAMPO, ConfermaInPannello, MessaggioErrore, MessaggioEsito, NumeroConPassi } from './componenti';
 import { Gruppo, PaginaVoce, PillolaSalva, RigaControllo, RigaLink, RigaPulsante } from './voci';
 
@@ -55,7 +54,7 @@ function Elenco({ lega }: { lega: VistaLega }) {
   const caricatoIl = regolamento.data?.caricatoIl;
   return (
     <div className="space-y-4">
-      <TitoloPagina titolo="Impostazioni" sottotitolo="Regole della lega, fantasquadre, regolamento e backup." />
+      <TitoloSezione titolo="Impostazioni" sottotitolo="Regole della lega, fantasquadre, regolamento e backup." />
       <Gruppo>
         <RigaLink a="parametri" azione="parametri" titolo="Parametri" valore={`Rosa ${minRosa}–${maxRosa}`} />
         <RigaLink a="fasce" azione="fasce" titolo="Fasce" valore={`${lega.fasce.length} fasce`} />

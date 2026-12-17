@@ -56,3 +56,35 @@ export function istante(iso: string): string {
 export function giorno(iso: string): string {
   return soloData.format(new Date(iso));
 }
+
+/**
+ * Il titolo di una sezione dell'admin (Rose, Mercato, Impostazioni) con, a
+ * destra sulla stessa riga, lo stato del mercato sempre in vista. La Home ha
+ * già l'interruttore del mercato al suo posto.
+ */
+export function TitoloSezione({ titolo, sottotitolo }: { titolo: string; sottotitolo?: ReactNode }) {
+  const { lega } = useDatiAdmin();
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 text-[28px] leading-9 font-bold tracking-tight">{titolo}</h1>
+        {lega && <EtichettaMercato aperto={lega.mercatoAperto} />}
+      </div>
+      {sottotitolo && <div className="mt-1 text-sm text-secondario">{sottotitolo}</div>}
+    </div>
+  );
+}
+
+/** «Mercato aperto» in verde, «Mercato chiuso» in grigio, con il pallino davanti. */
+function EtichettaMercato({ aperto }: { aperto: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-7 flex-none items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${
+        aperto ? 'bg-positivo-fondo text-positivo' : 'bg-rialzo text-secondario'
+      }`}
+    >
+      <span aria-hidden="true" className={`size-2 rounded-full ${aperto ? 'bg-positivo' : 'bg-tenue'}`} />
+      Mercato {aperto ? 'aperto' : 'chiuso'}
+    </span>
+  );
+}

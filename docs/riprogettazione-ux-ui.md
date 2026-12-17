@@ -189,6 +189,7 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 - **Accesso:** com'è oggi, con il marchio completo e il pulsante a pillola.
 - **Colori:** ogni azione ha una sua tinta e una sua icona, uguali dappertutto (home, scelta del tipo di operazione, card delle operazioni registrate), per distinguerle a colpo d'occhio: Convocati fucsia, Scambio blu, Prestiti ciano, Svincolo rosso, Prolungamento viola, Fine prestito verde acqua, Movimento FM verde, Aggiornamenti arancio, Asta oro. Anche le voci delle Impostazioni hanno la loro: Parametri azzurro, Fasce lilla, Fantasquadre rosa, Regolamento verde smeraldo, Backup ambra.
 - **Navigazione:** Home, Rose, Mercato (icona del negozio, al posto di Operazioni) e Impostazioni. I vecchi indirizzi /admin/operazioni portano al Mercato.
+- **Stato del mercato sempre in vista** (*17/12/2026*): in Rose, Mercato e Impostazioni, sulla riga del titolo a destra, c'è l'etichetta «Mercato aperto» (verde, con il pallino) o «Mercato chiuso» (grigia). Nella Home c'è già l'interruttore del mercato; le pagine interne delle Impostazioni non ce l'hanno.
 - **Home** (*fatta il 16/12/2026*):
   - titolo «Stagione 2026-27»; sulla stessa riga, a destra, l'interruttore del mercato con accanto «Chiuso» (testo spento) o «Aperto» (verde acceso). Aprire o chiudere passa da un pannello di conferma, con la parola CONFERMO se si chiudono dei prolungamenti;
   - sotto il titolo «Mercato chiuso dal …» o «Mercato aperto dal …»;
