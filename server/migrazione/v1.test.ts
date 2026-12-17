@@ -39,6 +39,18 @@ describe('migrazione dei dati v1 (file reali)', () => {
     expect(riepilogo).toMatchObject({ fantasquadre: 8, giocatori: 280, convocati: 240, avvisi: [] });
   });
 
+  it('salva il nome su Leghe solo delle squadre che lì si chiamano diversamente', async () => {
+    const squadre = await db
+      .select({ nome: s.fantasquadre.nome, nomeLeghe: s.fantasquadre.nomeLeghe })
+      .from(s.fantasquadre)
+      .where(isNotNull(s.fantasquadre.nomeLeghe))
+      .orderBy(asc(s.fantasquadre.nome));
+    expect(squadre).toEqual([
+      { nome: 'DeLorean FC', nomeLeghe: 'Delorian FC' },
+      { nome: 'U.S. Cremonegre', nomeLeghe: 'curatta' },
+    ]);
+  });
+
   it('registra solo i due scambi di settembre, con i prezzi dell\'app v1', async () => {
     const prezzi = riepilogo.scambi.map((sc) => ({
       data: sc.data,

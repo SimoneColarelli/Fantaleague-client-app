@@ -185,7 +185,7 @@ Campi: `numero`, `valore_min`, `valore_max` (vuoto = senza limite), `dq_piu`, `d
 
 ### fantasquadre
 
-`id`, `nome` (unico), `nome_leghe` (nome usato nei file di Leghe, da definire più avanti), `campionati`, `coppe`, `supercoppe`, `attiva`.
+`id`, `nome` (unico), `nome_leghe` (nome usato nei file di Leghe, solo se diverso da `nome`: U.S. Cremonegre è «curatta» e DeLorean FC è «Delorian FC»), `campionati`, `coppe`, `supercoppe`, `attiva`.
 Gli FM non sono una colonna: sono la somma dei movimenti FM.
 
 ### giocatori (anagrafica)
@@ -534,7 +534,7 @@ Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono,
 
 1. Leggo i dati live da `/api/players`: `data.json` più i convocati salvati su Netlify Blobs.
 2. Abbino gli id_fantacalcio per nome con il listone (fogli "Tutti" e "Ceduti"). Vanno sistemati a mano solo Tornquist → Tornqvist e "Fini" (che nel listone ha uno spazio finale).
-3. Prendo ruoli, ruolo classico e squadra di Serie A dal listone.
+3. Prendo ruoli, ruolo classico e squadra di Serie A dal listone. Salvo in `nome_leghe` i nomi delle due squadre che su Leghe si chiamano diversamente (§13).
 4. **Seed** = stato dopo l'asta del 07/09/2026:
    - 280 contratti con i prezzi d'asta, presi dal file post asta;
    - per i 6 giocatori scambiati si usa come quotazione quella usata negli scambi, l'unica nota;
@@ -576,5 +576,5 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 ## 13. Punti aperti
 
 1. **[FATTO il 15/12/2026] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` sono impostate su Netlify per il solo contesto deploy-preview; quelle di produzione saranno diverse (§9).
-2. **[DA DEFINIRE] Nomi delle squadre su Leghe** (`nome_leghe`): l'utente li indica più avanti. Fino ad allora, nel file post asta, "curatta" e "Delorian FC" vanno associati a mano.
+2. **[FATTO il 17/12/2026] Nomi delle squadre su Leghe** (`nome_leghe`): indicati dall'utente. Su Leghe U.S. Cremonegre si chiama «curatta» e DeLorean FC «Delorian FC»; le altre squadre hanno lo stesso nome. La migrazione li salva in `nome_leghe`, e si cambiano nelle Impostazioni, alla voce Fantasquadre.
 3. **[DA FARE] Passaggio in produzione (dopo la riprogettazione UX/UI e i test, §12):** tabelle sul ramo di produzione di Neon, `npm run db:migra-v1` sui dati live più recenti (§10), variabili d'ambiente del contesto di produzione su Netlify (`DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, diverse da quelle del deploy preview), poi il merge della PR #2 in `main`. Ogni passo si fa con l'utente.

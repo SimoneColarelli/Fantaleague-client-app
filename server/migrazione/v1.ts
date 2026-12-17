@@ -25,8 +25,11 @@ import { registraScambioDefinitivo } from '../operazioni/scambioDefinitivo';
 /** Data dell'asta da cui parte il seed. */
 export const DATA_ASTA_V1 = '2026-09-07';
 
-/** Nomi delle squadre nel file post asta di Leghe diversi dai nomi nell'app (§13). */
-export const NOMI_LEGHE_POST_ASTA: Readonly<Record<string, string>> = {
+/**
+ * Nomi delle squadre su Leghe diversi dai nomi nell'app, indicati dall'utente il 17/12/2026.
+ * Si salvano in `nome_leghe`: servono per leggere i file di Leghe e per l'export (§5.9, §5.17).
+ */
+export const NOMI_LEGHE: Readonly<Record<string, string>> = {
   'DeLorean FC': 'Delorian FC',
   'U.S. Cremonegre': 'curatta',
 };
@@ -198,6 +201,7 @@ export async function migraDatiV1(tx: Db, input: InputMigrazioneV1): Promise<Rie
     .values(
       squadreV1.map((q) => ({
         nome: q.nome.trim(),
+        nomeLeghe: NOMI_LEGHE[q.nome.trim()] ?? null,
         campionati: q.campionati,
         coppe: q.coppe,
         supercoppe: q.supercoppe,
@@ -216,7 +220,7 @@ export async function migraDatiV1(tx: Db, input: InputMigrazioneV1): Promise<Rie
     squadreV1.map((q) => ({
       id: idSquadra.get(q.id)!,
       nome: q.nome.trim(),
-      nomeLeghe: NOMI_LEGHE_POST_ASTA[q.nome.trim()] ?? null,
+      nomeLeghe: NOMI_LEGHE[q.nome.trim()] ?? null,
     })),
   );
   const asta = new Map<number, { fantasquadraId: number; prezzo: number }>();
