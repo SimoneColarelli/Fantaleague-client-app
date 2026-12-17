@@ -6,7 +6,7 @@ import type { DatiAdminApi, EsitoScritturaApi, ModificheRose } from '../shared/a
 import type { DatiApi } from '../shared/api';
 import { contrattoRosa, vistaLega, type VistaGiocatore, type VistaLega, type VistaSquadra } from '../shared/lega';
 import { BarraNumeri } from '../ui/BarraNumeri';
-import { PannelloCambi } from '../ui/CambiConvocati';
+import { cambiFiniti, PannelloCambi } from '../ui/CambiConvocati';
 import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
 import { IconaAttenzione, IconaGiu } from '../ui/Icone';
@@ -208,8 +208,12 @@ function Riepilogo({
     const iniziale = prima.lista.find((x) => x.contratto.id === g.contratto.id);
     return m?.convocato === true && iniziale && !iniziale.contratto.convocato;
   }).length;
+  const max = p.maxCambiNonMercato;
   const cambi = vista.cambiUsati + (lega.mercatoAperto ? 0 : entrate);
-  const troppi = !lega.mercatoAperto && cambi > p.maxCambiNonMercato;
+  // Troppi: le entrate da salvare superano il massimo, e il salvataggio viene rifiutato.
+  const troppi = !lega.mercatoAperto && entrate > 0 && cambi > max;
+  // Cambi finiti, contando le modifiche da salvare: la casella diventa arancione.
+  const finiti = !troppi && cambiFiniti(cambi, max, lega.mercatoAperto);
   const pannelloCambi = useRef<HTMLDialogElement>(null);
   const apri = {
     onClick: () => pannelloCambi.current?.showModal(),
@@ -239,13 +243,15 @@ function Riepilogo({
                 etichetta: 'Cambi',
                 apri,
                 valore: (
-                  <span className={troppi ? 'text-negativo' : ''}>
+                  <span className={troppi ? 'text-negativo' : finiti ? 'text-arancio' : ''}>
                     {cambi}
-                    <span className="text-base font-semibold text-tenue">/{p.maxCambiNonMercato}</span>
+                    <span className="text-base font-semibold text-tenue">/{max}</span>
                   </span>
                 ),
                 nota: troppi ? (
                   <span className="font-semibold text-negativo">troppi: non si salva</span>
+                ) : finiti ? (
+                  <span className="font-semibold text-arancio">cambi finiti</span>
                 ) : (
                   <span className="text-tenue">{entrate > 0 ? `${entrate} da salvare` : 'fuori mercato'}</span>
                 ),
@@ -257,7 +263,7 @@ function Riepilogo({
         squadra={vista.squadra.nome}
         cambi={vista.cambi}
         usati={vista.cambiUsati}
-        max={p.maxCambiNonMercato}
+        max={max}
         mercatoAperto={lega.mercatoAperto}
         inizioPeriodo={lega.inizioPeriodo}
       />

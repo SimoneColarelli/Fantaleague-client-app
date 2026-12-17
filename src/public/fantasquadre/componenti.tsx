@@ -3,7 +3,7 @@ import type { Parametri } from '../../domain/tipi';
 import type { VistaGiocatore, VistaSquadra } from '../../shared/lega';
 import { BarraNumeri, InFm } from '../../ui/BarraNumeri';
 import { percentualeConSegno, plurale } from '../../ui/formato';
-import { PannelloCambi } from '../../ui/CambiConvocati';
+import { cambiFiniti, PannelloCambi } from '../../ui/CambiConvocati';
 import { IconaAttenzione, IconaAvanti, IconaFatto } from '../../ui/Icone';
 
 /**
@@ -25,8 +25,8 @@ const ETICHETTA = 'inline-flex h-6 flex-none items-center gap-1 rounded-full pr-
 
 /**
  * Nome della squadra con l'esito della rosa e, sulla stessa riga a destra,
- * i cambi dei convocati ancora disponibili (∞ a mercato aperto): toccandoli
- * si apre l'elenco dei cambi del periodo. Se la rosa non è in regola,
+ * i cambi dei convocati usati sul massimo, come nell'area admin (∞ a mercato
+ * aperto): toccandoli si apre l'elenco dei cambi del periodo. Se la rosa non è in regola,
  * toccando l'esito si leggono gli avvisi completi.
  */
 export function Intestazione({
@@ -45,7 +45,9 @@ export function Intestazione({
   const idAvvisi = useId();
   const esito = mercatoAperto ? null : esitoRosa(vista, parametri);
   const max = parametri.maxCambiNonMercato;
-  const liberi = Math.max(0, max - vista.cambiUsati);
+  const usati = vista.cambiUsati;
+  // Cambi finiti: la pillola diventa ambra, con il triangolo e «cambi finiti».
+  const finiti = cambiFiniti(usati, max, mercatoAperto);
 
   return (
     <div>
@@ -75,27 +77,35 @@ export function Intestazione({
           type="button"
           aria-haspopup="dialog"
           onClick={() => pannelloCambi.current?.showModal()}
-          className="flex flex-none items-center gap-1.5 rounded-full bg-accento/20 py-1.5 pr-2 pl-3 text-left transition-colors hover:bg-accento/30 active:bg-accento/40"
+          className={`flex flex-none items-center gap-1.5 rounded-full py-1.5 pr-2 pl-3 text-left transition-colors ${
+            finiti
+              ? 'bg-avviso-fondo text-avviso hover:bg-[#3a2e15] active:bg-[#45371a]'
+              : 'bg-accento/20 hover:bg-accento/30 active:bg-accento/40'
+          }`}
           aria-label={`${
             mercatoAperto
               ? 'Cambi dei convocati illimitati: mercato aperto'
-              : `${liberi} cambi dei convocati disponibili su ${max}`
+              : `${usati} cambi dei convocati usati su ${max}${finiti ? ': cambi finiti' : ''}`
           }. Apri l'elenco dei cambi del periodo`}
         >
+          {finiti && <IconaAttenzione className="size-4 flex-none" />}
           <span aria-hidden="true" className="num text-xl leading-6 font-bold">
-            {mercatoAperto ? '∞' : `${liberi}/${max}`}
+            {mercatoAperto ? '∞' : `${usati}/${max}`}
           </span>
           {/* Sul telefono va su due righe corte, per lasciare spazio a nome ed esito. */}
-          <span aria-hidden="true" className="w-min text-[11px] leading-tight text-primario sm:w-auto sm:text-sm">
-            cambi disponibili
+          <span
+            aria-hidden="true"
+            className={`w-min text-[11px] leading-tight sm:w-auto sm:text-sm ${finiti ? '' : 'text-primario'}`}
+          >
+            {mercatoAperto ? 'cambi liberi' : finiti ? 'cambi finiti' : 'cambi usati'}
           </span>
-          <IconaAvanti className="size-4 flex-none text-primario" />
+          <IconaAvanti className={`size-4 flex-none ${finiti ? '' : 'text-primario'}`} />
         </button>
         <PannelloCambi
           pannello={pannelloCambi}
           squadra={vista.squadra.nome}
           cambi={vista.cambi}
-          usati={vista.cambiUsati}
+          usati={usati}
           max={max}
           mercatoAperto={mercatoAperto}
           inizioPeriodo={inizioPeriodo}

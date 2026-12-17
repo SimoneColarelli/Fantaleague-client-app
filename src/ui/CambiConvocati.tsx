@@ -18,6 +18,11 @@ const momento = new Intl.DateTimeFormat('it-IT', {
 });
 const giorno = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
 
+/** A mercato chiuso, la squadra ha usato tutti i cambi del periodo. */
+export function cambiFiniti(usati: number, max: number, mercatoAperto: boolean): boolean {
+  return !mercatoAperto && usati >= max;
+}
+
 /** I cambi salvati insieme (stesso istante), dal salvataggio più recente. */
 function perSalvataggio(cambi: CambioConvocatoApi[]): { il: string; cambi: CambioConvocatoApi[] }[] {
   const gruppi: { il: string; cambi: CambioConvocatoApi[] }[] = [];
@@ -71,8 +76,11 @@ export function PannelloCambi({
           ) : (
             <>
               Mercato chiuso{dal}:{' '}
-              <span className="font-semibold text-testo">
+              <span
+                className={`font-semibold ${cambiFiniti(usati, max, mercatoAperto) ? 'text-avviso' : 'text-testo'}`}
+              >
                 {plurale(usati, 'cambio usato', 'cambi usati')} su {max}
+                {cambiFiniti(usati, max, mercatoAperto) && ', cambi finiti'}
               </span>
               . Conta ogni giocatore che entra tra i convocati; chi esce non conta.
             </>

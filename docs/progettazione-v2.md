@@ -407,6 +407,7 @@ Basta un solo errore e l'import non parte; l'anteprima elenca tutti gli errori.
 - Si può convocare solo un giocatore convocabile, cioè in rosa.
 - **A video:** "Cambi convocati x / max" nei periodi di non mercato, "Mercato aperto: cambi liberi" altrimenti.
 - **Elenco dei cambi del periodo** (deciso il 17/12/2026): toccando il contatore dei cambi, nella pagina della fantasquadra del sito e nella casella «Cambi» delle Rose dell'admin, si apre un pannello con i cambi della squadra nel periodo in corso, di mercato o no. Sono divisi per salvataggio, dal più recente: giorno e ora, chi esce e chi entra con i ruoli Mantra, e quanti cambi ha contato quel salvataggio.
+- **Cambi finiti** (deciso il 17/12/2026): a mercato chiuso, quando una squadra ha usato tutti i cambi, il contatore dei cambi, nel sito e nell'admin, diventa arancione con la scritta «cambi finiti». Il contatore conta i cambi usati sul massimo, uguale nel sito e nell'admin.
 
 ### 5.11 Stato del mercato
 
