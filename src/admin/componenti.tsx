@@ -1,6 +1,16 @@
-import { useRef, useState, type ButtonHTMLAttributes, type ChangeEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ChangeEvent,
+  type DragEvent,
+  type ReactNode,
+} from 'react';
 import type { EsitoScritturaApi } from '../shared/admin';
-import { IconaAttenzione } from '../ui/Icone';
+import { IconaAttenzione, IconaCarica, IconaChiudi, IconaMeno, IconaPiu } from '../ui/Icone';
+import { TestataPannello } from '../ui/Pannello';
 import { erroriDi, inviaJson } from './api';
 import { Campo, CLASSE_CAMPO, CLASSE_CAMPO_RIALZATO, CLASSE_CAMPO_RIALZATO_TELEFONO } from '../ui/campi';
 
@@ -255,19 +265,50 @@ export function ConfermaParola({
   );
 }
 
-/** Pulsante che apre la scelta di un file (l'input vero resta nascosto). */
-export function SceltaFile({
+/** Un file scelto in un `RiquadroFile`: il nome e sotto una riga breve (quanti giocatori, quanto pesa…). */
+export interface FileScelto {
+  nome: string;
+  dettaglio: ReactNode;
+  /** Il file non si può usare: la riga sotto il nome diventa rossa. */
+  errore?: boolean;
+}
+
+/**
+ * La scelta di un file: un riquadro grande da toccare (o su cui trascinare il
+ * file dai desktop); scelto il file, la sua riga con la × per cambiarlo.
+ */
+export function RiquadroFile({
   accetta,
-  testo,
+  titolo,
+  descrizione,
+  file,
+  iconaFile,
+  inLettura = false,
   onFile,
-  disabilitato = false,
+  onTogli,
 }: {
   accetta: string;
-  testo: string;
+  titolo: string;
+  descrizione: ReactNode;
+  file: FileScelto | null;
+  /** L'icona colorata nella riga del file scelto. */
+  iconaFile: ReactNode;
+  inLettura?: boolean;
   onFile: (file: File) => void;
-  disabilitato?: boolean;
+  onTogli: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [sopra, setSopra] = useState(false);
+
+  const trascina = (e: DragEvent) => {
+    e.preventDefault();
+    setSopra(e.type === 'dragover');
+    if (e.type === 'drop') {
+      const f = e.dataTransfer.files[0];
+      if (f) onFile(f);
+    }
+  };
+
   return (
     <>
       <input
@@ -277,14 +318,173 @@ export function SceltaFile({
         className="sr-only"
         tabIndex={-1}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const file = e.target.files?.[0];
+          const f = e.target.files?.[0];
           e.target.value = '';
-          if (file) onFile(file);
+          if (f) onFile(f);
         }}
       />
-      <Pulsante tono="neutro" disabled={disabilitato} onClick={() => input.current?.click()}>
-        {testo}
-      </Pulsante>
+      {file ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-rialzo py-3 pr-2 pl-4">
+          {iconaFile}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] leading-5 font-semibold">{file.nome}</p>
+            <p className={`num mt-0.5 text-xs ${file.errore ? 'text-negativo' : 'text-tenue'}`}>{file.dettaglio}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onTogli}
+            aria-label="Togli il file per sceglierne un altro"
+            className="grid size-10 flex-none place-items-center rounded-full text-tenue transition-colors hover:bg-attivo hover:text-testo active:bg-controllo"
+          >
+            <IconaChiudi className="size-5" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={inLettura}
+          onClick={() => input.current?.click()}
+          onDragOver={trascina}
+          onDragLeave={() => setSopra(false)}
+          onDrop={trascina}
+          className={`flex w-full items-center gap-4 rounded-2xl px-4 py-4 text-left transition-colors hover:bg-attivo active:bg-controllo disabled:cursor-wait ${
+            sopra ? 'bg-attivo' : 'bg-rialzo'
+          }`}
+        >
+          <span className="grid size-12 flex-none place-items-center rounded-full bg-primario/15 text-primario">
+            {inLettura ? (
+              <span
+                aria-hidden="true"
+                className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent"
+              />
+            ) : (
+              <IconaCarica className="size-6" />
+            )}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[15px] leading-5 font-semibold">
+              {inLettura ? 'Lettura del file…' : titolo}
+            </span>
+            <span className="mt-1 block text-xs text-tenue">{descrizione}</span>
+          </span>
+        </button>
+      )}
     </>
+  );
+}
+
+/**
+ * La conferma con la parola in un pannello (al centro sui desktop): si apre
+ * quando `aperto` diventa vero e avvisa quando si chiude.
+ */
+export function ConfermaInPannello({
+  aperto,
+  titolo,
+  parola,
+  descrizione,
+  testoPulsante,
+  inCorso,
+  errore,
+  onConferma,
+  onChiudi,
+}: {
+  aperto: boolean;
+  titolo: string;
+  parola: string;
+  descrizione: ReactNode;
+  testoPulsante: string;
+  inCorso: boolean;
+  errore: unknown;
+  onConferma: (parola: string) => void;
+  onChiudi: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const idTitolo = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (aperto && !d.open) d.showModal();
+    if (!aperto && d.open) d.close();
+  }, [aperto]);
+  const chiudi = () => {
+    if (!inCorso) ref.current?.close();
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      className="pannello pannello-scelta"
+      aria-labelledby={idTitolo}
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onChiudi();
+      }}
+      onClick={(e) => {
+        // Un clic fuori dal pannello (sullo sfondo) lo chiude.
+        if (e.target === e.currentTarget) chiudi();
+      }}
+    >
+      <TestataPannello id={idTitolo} titolo={titolo} onChiudi={chiudi} />
+      <div className="space-y-4 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {/* Si monta a ogni apertura: la parola va riscritta ogni volta. */}
+        {aperto && (
+          <ConfermaParola
+            parola={parola}
+            descrizione={descrizione}
+            testoPulsante={testoPulsante}
+            inCorso={inCorso}
+            onConferma={onConferma}
+            onAnnulla={chiudi}
+          />
+        )}
+        <MessaggioErrore errore={errore} />
+      </div>
+    </dialog>
+  );
+}
+
+/** Un numero intero con − e + ai lati, per i valori che si cambiano di poco (i parametri della lega). */
+export function NumeroConPassi({
+  etichetta,
+  valore,
+  onCambia,
+  min = 0,
+  max = 999,
+}: {
+  /** Per gli screen reader: il campo e i due pulsanti. */
+  etichetta: string;
+  valore: string;
+  onCambia: (valore: string) => void;
+  min?: number;
+  max?: number;
+}) {
+  const n = Number(valore) || 0;
+  return (
+    <div className="flex flex-none items-center gap-0.5 rounded-full bg-rialzo p-1">
+      <button
+        type="button"
+        aria-label={`${etichetta}: uno in meno`}
+        disabled={n <= min}
+        onClick={() => onCambia(String(Math.max(min, n - 1)))}
+        className="grid size-9 place-items-center rounded-full text-secondario transition-colors hover:bg-attivo hover:text-testo disabled:opacity-35 disabled:hover:bg-transparent"
+      >
+        <IconaMeno className="size-5" />
+      </button>
+      <input
+        aria-label={etichetta}
+        inputMode="numeric"
+        value={valore}
+        onChange={(e) => onCambia(e.target.value.replace(/\D/g, '').slice(0, String(max).length))}
+        className="num h-9 w-11 bg-transparent text-center text-base font-semibold outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-testo"
+      />
+      <button
+        type="button"
+        aria-label={`${etichetta}: uno in più`}
+        disabled={n >= max}
+        onClick={() => onCambia(String(Math.min(max, n + 1)))}
+        className="grid size-9 place-items-center rounded-full bg-primario text-su-primario transition-[filter] hover:brightness-110 disabled:opacity-35"
+      >
+        <IconaPiu className="size-5" />
+      </button>
+    </div>
   );
 }

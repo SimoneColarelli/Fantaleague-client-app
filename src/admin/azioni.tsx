@@ -1,4 +1,4 @@
-// Azioni dell'area admin, ognuna con la sua icona e la sua tinta: le stesse
+// Azioni e voci dell'area admin, ognuna con la sua icona e la sua tinta: le stesse
 // nella home, nella scelta del tipo di operazione e nelle card delle
 // operazioni registrate, così si riconoscono a colpo d'occhio.
 
@@ -6,6 +6,11 @@ import type { ComponentType, SVGProps } from 'react';
 import type { TipoOperazione } from '../shared/api';
 import {
   IconaAggiornamento,
+  IconaBackup,
+  IconaFasce,
+  IconaImpostazioni,
+  IconaRegolamento,
+  IconaSquadre,
   IconaAsta,
   IconaConvocati,
   IconaFinePrestito,
@@ -41,6 +46,12 @@ export const AZIONI = {
   'aggiornamento-listone': { Icona: IconaListone, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
   asta: { Icona: IconaAsta, bolla: 'bg-op-asta/15 text-op-asta' },
   scadenze: { Icona: IconaScadenze, bolla: 'bg-op-scadenze/15 text-op-scadenze' },
+  // Le voci delle impostazioni.
+  parametri: { Icona: IconaImpostazioni, bolla: 'bg-imp-parametri/15 text-imp-parametri' },
+  fasce: { Icona: IconaFasce, bolla: 'bg-imp-fasce/15 text-imp-fasce' },
+  fantasquadre: { Icona: IconaSquadre, bolla: 'bg-imp-squadre/15 text-imp-squadre' },
+  regolamento: { Icona: IconaRegolamento, bolla: 'bg-imp-regolamento/15 text-imp-regolamento' },
+  backup: { Icona: IconaBackup, bolla: 'bg-imp-backup/15 text-imp-backup' },
 } satisfies Record<string, Azione>;
 
 export type IdAzione = keyof typeof AZIONI;

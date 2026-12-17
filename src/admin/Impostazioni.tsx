@@ -1,90 +1,132 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { useLocation } from 'react-router';
+// Impostazioni dell'area admin (docs/riprogettazione-ux-ui.md §4): un elenco
+// come «Opzioni di lega» di Leghe, e per ogni voce una pagina con la freccia
+// indietro e «Salva» a pillola in fondo.
+
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState, type ChangeEvent } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import { queryRegolamento } from '../dati/query';
 import { validaFasce } from '../domain/fasce';
 import { NOMI_PARAMETRI, validaParametri } from '../domain/parametri';
 import type { Fascia, Parametri } from '../domain/tipi';
 import { PAROLA_CONFERMA, type DatiAdminApi, type EsitoScritturaApi } from '../shared/admin';
 import type { VistaLega } from '../shared/lega';
 import { TitoloPagina } from '../ui/comuni';
-import { IconaGiu } from '../ui/Icone';
+import { IconaMeno, IconaPiu } from '../ui/Icone';
 import { inviaJson, useScrittura } from './api';
-import { BackupERipristino, CaricaRegolamento } from './Backup';
+import { PaginaBackup, PaginaRegolamento } from './Backup';
 import { ConDatiAdmin } from './comuni';
-import {
-  Campo,
-  CLASSE_CAMPO,
-  CLASSE_CAMPO_RIALZATO_TELEFONO,
-  ConfermaParola,
-  MessaggioErrore,
-  MessaggioEsito,
-  Pulsante,
-  Sezione,
-} from './componenti';
-
-const SEZIONI = [
-  ['parametri', 'Parametri'],
-  ['fasce', 'Fasce'],
-  ['fantasquadre', 'Fantasquadre'],
-  ['regolamento', 'Regolamento'],
-  ['backup', 'Backup'],
-] as const;
+import { Campo, CLASSE_CAMPO, ConfermaInPannello, MessaggioErrore, MessaggioEsito, NumeroConPassi } from './componenti';
+import { Gruppo, PaginaVoce, PillolaSalva, RigaControllo, RigaLink, RigaPulsante } from './voci';
 
 export function Impostazioni() {
   return (
+    <ConDatiAdmin>
+      {(lega, dati) => (
+        <Routes>
+          <Route index element={<Elenco lega={lega} />} />
+          <Route path="parametri" element={<PaginaParametri lega={lega} />} />
+          <Route path="fasce" element={<PaginaFasce lega={lega} />} />
+          <Route path="fantasquadre" element={<PaginaFantasquadre dati={dati} />} />
+          <Route path="fantasquadre/:id" element={<PaginaSquadra dati={dati} />} />
+          <Route path="regolamento" element={<PaginaRegolamento versione={lega.versione} />} />
+          <Route path="backup" element={<PaginaBackup versione={lega.versione} />} />
+          <Route path="*" element={<Navigate to="/admin/impostazioni" replace />} />
+        </Routes>
+      )}
+    </ConDatiAdmin>
+  );
+}
+
+// ——— Elenco ———
+
+const VOCI = ['parametri', 'fasce', 'fantasquadre', 'regolamento', 'backup'] as const;
+
+const dataBreve = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function Elenco({ lega }: { lega: VistaLega }) {
+  const regolamento = useQuery(queryRegolamento);
+  // I vecchi indirizzi come /admin/impostazioni#backup portano alla pagina della voce.
+  const { hash } = useLocation();
+  const daHash = VOCI.find((v) => `#${v}` === hash);
+  if (daHash) return <Navigate to={daHash} replace />;
+
+  const { minRosa, maxRosa } = lega.parametri;
+  const caricatoIl = regolamento.data?.caricatoIl;
+  return (
     <div className="space-y-4">
       <TitoloPagina titolo="Impostazioni" sottotitolo="Regole della lega, fantasquadre, regolamento e backup." />
-      <nav
-        aria-label="Sezioni delle impostazioni"
-        className="senza-barra -mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0"
-      >
-        {SEZIONI.map(([id, nome]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            className="flex h-9 flex-none items-center rounded-full bg-superficie px-3.5 text-sm text-secondario transition-colors hover:bg-rialzo hover:text-testo"
-          >
-            {nome}
-          </a>
-        ))}
-      </nav>
-      <ConDatiAdmin>
-        {(lega, dati) => (
-          <>
-            <ScorriAllaSezione />
-            <ModuloParametri lega={lega} />
-            <ModuloFasce lega={lega} />
-            <ModuloFantasquadre dati={dati} />
-            <CaricaRegolamento versione={lega.versione} />
-            <BackupERipristino versione={lega.versione} />
-          </>
-        )}
-      </ConDatiAdmin>
+      <Gruppo>
+        <RigaLink a="parametri" azione="parametri" titolo="Parametri" valore={`Rosa ${minRosa}–${maxRosa}`} />
+        <RigaLink a="fasce" azione="fasce" titolo="Fasce" valore={`${lega.fasce.length} fasce`} />
+      </Gruppo>
+      <Gruppo>
+        <RigaLink
+          a="fantasquadre"
+          azione="fantasquadre"
+          titolo="Fantasquadre"
+          valore={`${lega.squadre.length} in lega`}
+        />
+        <RigaLink
+          a="regolamento"
+          azione="regolamento"
+          titolo="Regolamento"
+          valore={caricatoIl ? dataBreve.format(new Date(caricatoIl)) : undefined}
+        />
+      </Gruppo>
+      <Gruppo>
+        <RigaLink a="backup" azione="backup" titolo="Backup e ripristino" />
+      </Gruppo>
     </div>
   );
 }
 
-/** Con un link come /admin/impostazioni#backup, porta alla sezione quando c'è. */
-function ScorriAllaSezione() {
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [hash]);
-  return null;
+// ——— Pezzi comuni delle pagine ———
+
+/** Gli errori di validazione sopra «Salva». */
+function ElencoErrori({ errori }: { errori: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 rounded-2xl bg-negativo-fondo py-3 pr-4 pl-9 text-sm">
+      {errori.map((e) => (
+        <li key={e}>{e}</li>
+      ))}
+    </ul>
+  );
 }
 
 // ——— Parametri ———
 
+const GRUPPI_PARAMETRI: { titolo: string; voci: { chiave: keyof Parametri; testo?: string }[] }[] = [
+  {
+    titolo: 'Rosa',
+    voci: [
+      { chiave: 'maxRosa', testo: 'Sopra, la rosa è fuori regola.' },
+      { chiave: 'minRosa', testo: 'Sotto, la rosa è fuori regola.' },
+      { chiave: 'minPortieri', testo: 'In rosa e tra i convocati.' },
+    ],
+  },
+  {
+    titolo: 'Convocati',
+    voci: [
+      { chiave: 'maxConvocati' },
+      { chiave: 'minConvocati' },
+      { chiave: 'maxCambiNonMercato', testo: 'Cambi dei convocati per squadra, a mercato chiuso.' },
+    ],
+  },
+];
+
 const CHIAVI_PARAMETRI = Object.keys(NOMI_PARAMETRI) as (keyof Parametri)[];
 
-function ModuloParametri({ lega }: { lega: VistaLega }) {
+function testiParametri(p: Parametri): Record<keyof Parametri, string> {
+  return Object.fromEntries(CHIAVI_PARAMETRI.map((k) => [k, String(p[k])])) as Record<keyof Parametri, string>;
+}
+
+function PaginaParametri({ lega }: { lega: VistaLega }) {
   const iniziali = lega.parametri;
-  const [valori, setValori] = useState<Record<keyof Parametri, string>>(() => testiParametri(iniziali));
+  const [valori, setValori] = useState(() => testiParametri(iniziali));
   const [conferma, setConferma] = useState(false);
   const salva = useScrittura((p: { parametri: Parametri; conferma: string }) =>
-    inviaJson<EsitoScritturaApi>('PUT', '/api/admin/parametri', {
-      versione: lega.versione,
-      ...p,
-    }),
+    inviaJson<EsitoScritturaApi>('PUT', '/api/admin/parametri', { versione: lega.versione, ...p }),
   );
 
   const parametri = Object.fromEntries(CHIAVI_PARAMETRI.map((k) => [k, Number(valori[k])])) as unknown as Parametri;
@@ -93,91 +135,69 @@ function ModuloParametri({ lega }: { lega: VistaLega }) {
   const cambiati = CHIAVI_PARAMETRI.filter((k) => parametri[k] !== iniziali[k]);
 
   return (
-    <Sezione
-      id="parametri"
+    <PaginaVoce
       titolo="Parametri"
       descrizione="Limiti di rosa e convocati e cambi permessi fuori mercato. Valgono subito per tutte le squadre."
     >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {CHIAVI_PARAMETRI.map((k) => (
-          <Campo key={k} etichetta={NOMI_PARAMETRI[k]}>
-            <input
-              inputMode="numeric"
-              value={valori[k]}
-              disabled={conferma}
-              onChange={(e) => {
-                salva.reset();
-                setValori((v) => ({
-                  ...v,
-                  [k]: e.target.value.replace(/\D/g, ''),
-                }));
-              }}
-              className={`${CLASSE_CAMPO} num`}
-            />
-          </Campo>
-        ))}
-      </div>
-      <div className="mt-4 space-y-3">
-        {cambiati.length > 0 && errori.length > 0 && <ElencoErrori errori={errori} />}
-        {conferma ? (
-          <ConfermaParola
-            parola={PAROLA_CONFERMA}
-            descrizione={
-              <>
-                <p className="font-medium">Stai cambiando:</p>
-                <ul className="mt-1 list-disc pl-5 text-secondario">
-                  {cambiati.map((k) => (
-                    <li key={k}>
-                      {NOMI_PARAMETRI[k]}: {iniziali[k]} → {parametri[k]}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            }
-            testoPulsante="Salva i parametri"
-            inCorso={salva.isPending}
-            onAnnulla={() => setConferma(false)}
-            onConferma={(parola) =>
-              salva.mutate({ parametri, conferma: parola }, { onSuccess: () => setConferma(false) })
-            }
-          />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Pulsante
-              tono="primario"
-              disabled={cambiati.length === 0 || errori.length > 0}
-              onClick={() => {
-                salva.reset();
-                setConferma(true);
-              }}
-            >
-              Salva i parametri
-            </Pulsante>
-            {cambiati.length > 0 && (
-              <Pulsante tono="piatto" onClick={() => setValori(testiParametri(iniziali))}>
-                Annulla
-              </Pulsante>
-            )}
-          </div>
-        )}
-        <MessaggioErrore errore={salva.error} />
-        <MessaggioEsito esito={salva.data} testo="Parametri salvati." />
-      </div>
-    </Sezione>
-  );
-}
-
-function testiParametri(p: Parametri): Record<keyof Parametri, string> {
-  return Object.fromEntries(CHIAVI_PARAMETRI.map((k) => [k, String(p[k])])) as Record<keyof Parametri, string>;
-}
-
-function ElencoErrori({ errori }: { errori: string[] }) {
-  return (
-    <ul className="list-disc space-y-1 rounded-xl bg-negativo-fondo py-3 pr-4 pl-9 text-sm">
-      {errori.map((e) => (
-        <li key={e}>{e}</li>
+      {GRUPPI_PARAMETRI.map((g) => (
+        <Gruppo key={g.titolo} titolo={g.titolo}>
+          {g.voci.map(({ chiave, testo }) => {
+            const cambiato = cambiati.includes(chiave);
+            return (
+              <RigaControllo
+                key={chiave}
+                titolo={NOMI_PARAMETRI[chiave]}
+                sottotitolo={cambiato ? <span className="text-primario">Salvato: {iniziali[chiave]}</span> : testo}
+              >
+                <NumeroConPassi
+                  etichetta={NOMI_PARAMETRI[chiave]}
+                  valore={valori[chiave]}
+                  max={99}
+                  onCambia={(v) => {
+                    salva.reset();
+                    setValori((x) => ({ ...x, [chiave]: v }));
+                  }}
+                />
+              </RigaControllo>
+            );
+          })}
+        </Gruppo>
       ))}
-    </ul>
+
+      {cambiati.length > 0 && errori.length > 0 && <ElencoErrori errori={errori} />}
+      <MessaggioEsito esito={salva.data} testo="Parametri salvati." />
+      <PillolaSalva
+        disabled={cambiati.length === 0 || errori.length > 0}
+        onClick={() => {
+          salva.reset();
+          setConferma(true);
+        }}
+        annulla={cambiati.length > 0 ? () => setValori(testiParametri(iniziali)) : undefined}
+      />
+      <ConfermaInPannello
+        aperto={conferma}
+        titolo="Salvare i parametri?"
+        parola={PAROLA_CONFERMA}
+        descrizione={
+          <>
+            <p className="font-medium">Stai cambiando:</p>
+            <ul className="mt-1 list-disc pl-5 text-secondario">
+              {cambiati.map((k) => (
+                <li key={k}>
+                  {NOMI_PARAMETRI[k]}: <span className="num">{iniziali[k]}</span> →{' '}
+                  <span className="num">{parametri[k]}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        }
+        testoPulsante="Salva i parametri"
+        inCorso={salva.isPending}
+        errore={salva.error}
+        onConferma={(parola) => salva.mutate({ parametri, conferma: parola }, { onSuccess: () => setConferma(false) })}
+        onChiudi={() => setConferma(false)}
+      />
+    </PaginaVoce>
   );
 }
 
@@ -219,14 +239,11 @@ function fasceDa(righe: RigaFascia[]): Fascia[] {
   });
 }
 
-function ModuloFasce({ lega }: { lega: VistaLega }) {
+function PaginaFasce({ lega }: { lega: VistaLega }) {
   const [righe, setRighe] = useState<RigaFascia[]>(() => righeDa(lega.fasce));
   const [conferma, setConferma] = useState(false);
   const salva = useScrittura((p: { fasce: Fascia[]; conferma: string }) =>
-    inviaJson<EsitoScritturaApi>('PUT', '/api/admin/fasce', {
-      versione: lega.versione,
-      ...p,
-    }),
+    inviaJson<EsitoScritturaApi>('PUT', '/api/admin/fasce', { versione: lega.versione, ...p }),
   );
 
   const fasce = useMemo(() => fasceDa(righe), [righe]);
@@ -246,178 +263,190 @@ function ModuloFasce({ lega }: { lega: VistaLega }) {
   };
 
   return (
-    <Sezione
-      id="fasce"
+    <PaginaVoce
       titolo="Fasce"
       descrizione="FM che il valore di svincolo guadagna o perde per ogni punto di delta q. Le nuove fasce valgono per i prossimi acquisti e calcoli: i contratti in corso tengono la fascia che hanno."
     >
-      <div className="space-y-2">
-        <div aria-hidden="true" className="hidden grid-cols-[4.5rem_1fr_1fr_1fr] gap-2 px-1 text-xs text-tenue sm:grid">
-          <span>Fascia</span>
-          <span>Valore</span>
-          <span>dq positivo</span>
-          <span>dq negativo</span>
-        </div>
+      <Gruppo>
         {fasce.map((f, i) => {
           const ultima = i === fasce.length - 1;
+          const min = Number.isNaN(f.valoreMin) ? '…' : f.valoreMin;
           return (
-            <fieldset
-              key={i}
-              disabled={conferma}
-              className="grid grid-cols-2 gap-2 rounded-xl bg-rialzo p-3 sm:grid-cols-[4.5rem_1fr_1fr_1fr] sm:items-center sm:bg-transparent sm:p-0"
-            >
-              <legend className="sr-only">Fascia {f.numero}</legend>
-              <span aria-hidden="true" className="col-span-2 text-sm font-medium sm:col-span-1 sm:px-1">
-                Fascia {f.numero}
-              </span>
-              <label className="col-span-2 block min-w-0 sm:col-span-1">
-                <span className="mb-1.5 block text-sm text-secondario sm:sr-only">Valore</span>
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="num flex-none text-sm text-secondario">
-                    {Number.isNaN(f.valoreMin) ? '…' : f.valoreMin} {ultima ? 'e oltre' : '–'}
+            <li key={i}>
+              <fieldset className="px-4 py-3.5">
+                <legend className="sr-only">Fascia {f.numero}</legend>
+                <div aria-hidden="true" className="flex items-baseline justify-between gap-3">
+                  <span className="text-[15px] font-semibold">Fascia {f.numero}</span>
+                  <span className="num text-sm text-primario">
+                    {ultima
+                      ? `${min} e oltre`
+                      : `${min}–${f.valoreMax === null || Number.isNaN(f.valoreMax) ? '…' : f.valoreMax}`}
                   </span>
-                  {!ultima && (
-                    <>
-                      <span className="sr-only">Valore massimo della fascia {f.numero}</span>
-                      <input
-                        inputMode="numeric"
-                        value={righe[i]!.max}
-                        onChange={(e) => aggiorna(i, 'max', e.target.value.replace(/\D/g, ''))}
-                        className={`${CLASSE_CAMPO_RIALZATO_TELEFONO} num`}
-                      />
-                    </>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-2">
+                  {ultima ? (
+                    <div>
+                      <span className="mb-1.5 block text-xs text-tenue">Valore fino a</span>
+                      <span className="flex h-11 items-center px-1 text-sm text-tenue">nessun limite</span>
+                    </div>
+                  ) : (
+                    <CampoFascia
+                      etichetta="Valore fino a"
+                      etichettaLunga={`Valore massimo della fascia ${f.numero}`}
+                      valore={righe[i]!.max}
+                      onCambia={(v) => aggiorna(i, 'max', v.replace(/\D/g, ''))}
+                    />
                   )}
-                </span>
-              </label>
-              <Campo etichetta="dq positivo" className="sm:[&>span:first-child]:sr-only">
-                <span className="relative block">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-secondario"
-                  >
-                    +
-                  </span>
-                  <input
-                    inputMode="decimal"
-                    value={righe[i]!.dqPiu}
-                    onChange={(e) => aggiorna(i, 'dqPiu', e.target.value.replace(/[^\d,.]/g, ''))}
-                    className={`${CLASSE_CAMPO_RIALZATO_TELEFONO} num pl-7`}
+                  <CampoFascia
+                    etichetta="dq positivo"
+                    etichettaLunga={`FM per punto di dq positivo, fascia ${f.numero}`}
+                    segno="+"
+                    decimale
+                    valore={righe[i]!.dqPiu}
+                    onCambia={(v) => aggiorna(i, 'dqPiu', v.replace(/[^\d,.]/g, ''))}
                   />
-                </span>
-              </Campo>
-              <Campo etichetta="dq negativo" className="sm:[&>span:first-child]:sr-only">
-                <span className="relative block">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-secondario"
-                  >
-                    −
-                  </span>
-                  <input
-                    inputMode="decimal"
-                    value={righe[i]!.dqMeno}
-                    onChange={(e) => aggiorna(i, 'dqMeno', e.target.value.replace(/[^\d,.]/g, ''))}
-                    className={`${CLASSE_CAMPO_RIALZATO_TELEFONO} num pl-7`}
+                  <CampoFascia
+                    etichetta="dq negativo"
+                    etichettaLunga={`FM per punto di dq negativo, fascia ${f.numero}`}
+                    segno="−"
+                    decimale
+                    valore={righe[i]!.dqMeno}
+                    onCambia={(v) => aggiorna(i, 'dqMeno', v.replace(/[^\d,.]/g, ''))}
                   />
-                </span>
-              </Campo>
-            </fieldset>
+                </div>
+              </fieldset>
+            </li>
           );
         })}
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Pulsante
-          tono="piatto"
-          disabled={conferma || righe.length >= 20}
+      </Gruppo>
+      <Gruppo>
+        <RigaPulsante
+          icona={<IconaPiu className="size-5" />}
+          titolo="Aggiungi una fascia"
+          disabled={righe.length >= 20}
           onClick={() => setRighe((r) => [...r, { max: '', dqPiu: '', dqMeno: '' }])}
-        >
-          Aggiungi una fascia
-        </Pulsante>
-        <Pulsante
-          tono="piatto"
-          disabled={conferma || righe.length <= 1}
+        />
+        <RigaPulsante
+          icona={<IconaMeno className="size-5" />}
+          titolo="Togli l'ultima"
+          disabled={righe.length <= 1}
           onClick={() => setRighe((r) => r.slice(0, -1))}
-        >
-          Togli l'ultima
-        </Pulsante>
-      </div>
+        />
+      </Gruppo>
 
-      <div className="mt-4 space-y-3">
-        {cambiate && errori.length > 0 && <ElencoErrori errori={errori} />}
-        {conferma ? (
-          <ConfermaParola
-            parola={PAROLA_CONFERMA}
-            descrizione="Le fasce nuove sostituiscono quelle attuali per tutti i calcoli da adesso in poi."
-            testoPulsante="Salva le fasce"
-            inCorso={salva.isPending}
-            onAnnulla={() => setConferma(false)}
-            onConferma={(parola) => salva.mutate({ fasce, conferma: parola }, { onSuccess: () => setConferma(false) })}
-          />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Pulsante
-              tono="primario"
-              disabled={!cambiate || errori.length > 0}
-              onClick={() => {
-                salva.reset();
-                setConferma(true);
-              }}
-            >
-              Salva le fasce
-            </Pulsante>
-            {cambiate && (
-              <Pulsante tono="piatto" onClick={() => setRighe(righeDa(lega.fasce))}>
-                Annulla
-              </Pulsante>
-            )}
-          </div>
+      {cambiate && errori.length > 0 && <ElencoErrori errori={errori} />}
+      <MessaggioEsito esito={salva.data} testo="Fasce salvate." />
+      <PillolaSalva
+        disabled={!cambiate || errori.length > 0}
+        onClick={() => {
+          salva.reset();
+          setConferma(true);
+        }}
+        annulla={cambiate ? () => setRighe(righeDa(lega.fasce)) : undefined}
+      />
+      <ConfermaInPannello
+        aperto={conferma}
+        titolo="Salvare le fasce?"
+        parola={PAROLA_CONFERMA}
+        descrizione="Le fasce nuove sostituiscono quelle attuali per tutti i calcoli da adesso in poi."
+        testoPulsante="Salva le fasce"
+        inCorso={salva.isPending}
+        errore={salva.error}
+        onConferma={(parola) => salva.mutate({ fasce, conferma: parola }, { onSuccess: () => setConferma(false) })}
+        onChiudi={() => setConferma(false)}
+      />
+    </PaginaVoce>
+  );
+}
+
+/** Un campo piccolo di una fascia, con il segno fisso davanti per i dq. */
+function CampoFascia({
+  etichetta,
+  etichettaLunga,
+  segno,
+  decimale = false,
+  valore,
+  onCambia,
+}: {
+  etichetta: string;
+  /** Per gli screen reader, che leggono il campo fuori dalla sua fascia. */
+  etichettaLunga: string;
+  segno?: string;
+  decimale?: boolean;
+  valore: string;
+  onCambia: (valore: string) => void;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span aria-hidden="true" className="mb-1.5 block text-xs text-tenue">
+        {etichetta}
+      </span>
+      <span className="relative block">
+        {segno && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-secondario"
+          >
+            {segno}
+          </span>
         )}
-        <MessaggioErrore errore={salva.error} />
-        <MessaggioEsito esito={salva.data} testo="Fasce salvate." />
-      </div>
-    </Sezione>
+        <input
+          aria-label={etichettaLunga}
+          inputMode={decimale ? 'decimal' : 'numeric'}
+          value={valore}
+          onChange={(e) => onCambia(e.target.value)}
+          className={`${CLASSE_CAMPO} num ${segno ? 'pl-6' : ''}`}
+        />
+      </span>
+    </label>
   );
 }
 
 // ——— Fantasquadre ———
 
-function ModuloFantasquadre({ dati }: { dati: DatiAdminApi }) {
+type Fantasquadra = DatiAdminApi['fantasquadre'][number];
+
+const PALMARES: [keyof Pick<Fantasquadra, 'campionati' | 'coppe' | 'supercoppe'>, string, string][] = [
+  ['campionati', 'campionato', 'campionati'],
+  ['coppe', 'coppa', 'coppe'],
+  ['supercoppe', 'supercoppa', 'supercoppe'],
+];
+
+function testoPalmares(s: Fantasquadra): string {
+  const parti = PALMARES.filter(([k]) => s[k] > 0).map(([k, uno, tanti]) => `${s[k]} ${s[k] === 1 ? uno : tanti}`);
+  return parti.length > 0 ? parti.join(' · ') : 'Nessun titolo';
+}
+
+function PaginaFantasquadre({ dati }: { dati: DatiAdminApi }) {
   const squadre = [...dati.fantasquadre].sort((a, b) => a.id - b.id);
-  const [id, setId] = useState(squadre[0]?.id ?? 0);
-  const squadra = squadre.find((s) => s.id === id);
+  const attive = squadre.filter((s) => s.attiva);
+  const uscite = squadre.filter((s) => !s.attiva);
+  const riga = (s: Fantasquadra) => (
+    <RigaLink key={s.id} a={String(s.id)} titolo={s.nome} sottotitolo={testoPalmares(s)} />
+  );
 
   return (
-    <Sezione
-      id="fantasquadre"
+    <PaginaVoce
       titolo="Fantasquadre"
       descrizione="Nomi e palmarès. Il nome nei file di Leghe serve a riconoscere la squadra negli import."
     >
-      <Campo etichetta="Fantasquadra">
-        <span className="relative block">
-          <select
-            value={id}
-            onChange={(e) => setId(Number(e.target.value))}
-            className={`${CLASSE_CAMPO} appearance-none pr-10`}
-          >
-            {squadre.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome}
-              </option>
-            ))}
-          </select>
-          <IconaGiu className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-secondario" />
-        </span>
-      </Campo>
-      {squadra && (
-        <FormSquadra
-          key={squadra.id}
-          versione={dati.versione}
-          squadra={squadra}
-          nomeLeghe={dati.nomiLeghe[squadra.id] ?? null}
-        />
-      )}
-    </Sezione>
+      <Gruppo titolo="In lega">{attive.map(riga)}</Gruppo>
+      {uscite.length > 0 && <Gruppo titolo="Non più in lega">{uscite.map(riga)}</Gruppo>}
+    </PaginaVoce>
+  );
+}
+
+function PaginaSquadra({ dati }: { dati: DatiAdminApi }) {
+  const { id } = useParams();
+  const squadra = dati.fantasquadre.find((s) => String(s.id) === id);
+  if (!squadra) return <Navigate to="/admin/impostazioni/fantasquadre" replace />;
+  return (
+    <FormSquadra
+      key={squadra.id}
+      versione={dati.versione}
+      squadra={squadra}
+      nomeLeghe={dati.nomiLeghe[squadra.id] ?? null}
+    />
   );
 }
 
@@ -427,7 +456,7 @@ function FormSquadra({
   nomeLeghe,
 }: {
   versione: number;
-  squadra: DatiAdminApi['fantasquadre'][number];
+  squadra: Fantasquadra;
   nomeLeghe: string | null;
 }) {
   const iniziali = {
@@ -450,68 +479,50 @@ function FormSquadra({
   );
   const cambiata = JSON.stringify(v) !== JSON.stringify(iniziali);
   const valida = v.nome.trim() !== '' && [v.campionati, v.coppe, v.supercoppe].every((n) => n !== '');
-  const imposta =
-    (campo: keyof typeof v, numerico = false) =>
-    (e: ChangeEvent<HTMLInputElement>) =>
-      setV((x) => ({
-        ...x,
-        [campo]: numerico ? e.target.value.replace(/\D/g, '').slice(0, 3) : e.target.value,
-      }));
+  const imposta = (campo: keyof typeof v) => (valore: string) => {
+    salva.reset();
+    setV((x) => ({ ...x, [campo]: valore }));
+  };
+  const testo = (campo: 'nome' | 'nomeLeghe') => (e: ChangeEvent<HTMLInputElement>) => imposta(campo)(e.target.value);
 
   return (
-    <form
-      className="mt-4 space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (cambiata && valida) salva.mutate(undefined);
-      }}
+    <PaginaVoce
+      titolo={squadra.nome}
+      indietro="/admin/impostazioni/fantasquadre"
+      etichettaIndietro="Torna alle fantasquadre"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Campo etichetta="Nome">
-          <input value={v.nome} onChange={imposta('nome')} maxLength={60} className={CLASSE_CAMPO} />
-        </Campo>
-        <Campo etichetta="Nome nei file di Leghe" aiuto="Vuoto se è uguale al nome.">
-          <input value={v.nomeLeghe} onChange={imposta('nomeLeghe')} maxLength={60} className={CLASSE_CAMPO} />
-        </Campo>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Campo etichetta="Campionati">
-          <input
-            inputMode="numeric"
-            value={v.campionati}
-            onChange={imposta('campionati', true)}
-            className={`${CLASSE_CAMPO} num`}
-          />
-        </Campo>
-        <Campo etichetta="Coppe">
-          <input
-            inputMode="numeric"
-            value={v.coppe}
-            onChange={imposta('coppe', true)}
-            className={`${CLASSE_CAMPO} num`}
-          />
-        </Campo>
-        <Campo etichetta="Supercoppe">
-          <input
-            inputMode="numeric"
-            value={v.supercoppe}
-            onChange={imposta('supercoppe', true)}
-            className={`${CLASSE_CAMPO} num`}
-          />
-        </Campo>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Pulsante type="submit" tono="primario" disabled={!cambiata || !valida} inCorso={salva.isPending}>
-          Salva
-        </Pulsante>
-        {cambiata && (
-          <Pulsante tono="piatto" onClick={() => setV(iniziali)}>
-            Annulla
-          </Pulsante>
-        )}
-      </div>
+      <Gruppo>
+        <li className="space-y-4 px-4 py-4">
+          <Campo etichetta="Nome">
+            <input value={v.nome} onChange={testo('nome')} maxLength={60} className={CLASSE_CAMPO} />
+          </Campo>
+          <Campo
+            etichetta="Nome nei file di Leghe"
+            aiuto="Vuoto se è uguale al nome. Serve a riconoscere la squadra negli import."
+          >
+            <input value={v.nomeLeghe} onChange={testo('nomeLeghe')} maxLength={60} className={CLASSE_CAMPO} />
+          </Campo>
+        </li>
+      </Gruppo>
+      <Gruppo titolo="Palmarès">
+        {PALMARES.map(([k, , tanti]) => {
+          const etichetta = tanti[0]!.toUpperCase() + tanti.slice(1);
+          return (
+            <RigaControllo key={k} titolo={etichetta}>
+              <NumeroConPassi etichetta={etichetta} valore={v[k]} onCambia={imposta(k)} />
+            </RigaControllo>
+          );
+        })}
+      </Gruppo>
+
       <MessaggioErrore errore={salva.error} />
       <MessaggioEsito esito={salva.data} testo={`${squadra.nome}: modifiche salvate.`} />
-    </form>
+      <PillolaSalva
+        disabled={!cambiata || !valida}
+        inCorso={salva.isPending}
+        onClick={() => salva.mutate(undefined)}
+        annulla={cambiata ? () => setV(iniziali) : undefined}
+      />
+    </PaginaVoce>
   );
 }

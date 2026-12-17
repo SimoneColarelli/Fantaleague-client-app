@@ -238,6 +238,28 @@ export const IconaScadenze = (p: PropsIcona) => (
   </Icona>
 );
 
+/** Barre che salgono: le fasce di valore. */
+export const IconaFasce = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M5 20v-5M11 20v-9M17 20V5M3 20h18" />
+  </Icona>
+);
+
+/** Archivio di dati: backup e ripristino. */
+export const IconaBackup = (p: PropsIcona) => (
+  <Icona {...p}>
+    <ellipse cx="12" cy="6" rx="7" ry="3" />
+    <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+  </Icona>
+);
+
+/** Freccia verso il basso: scaricare un file. */
+export const IconaScarica = (p: PropsIcona) => (
+  <Icona {...p}>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />
+  </Icona>
+);
+
 /** Freccia a destra, in fondo alle righe che portano a un'altra pagina. */
 export const IconaAvanti = (p: PropsIcona) => (
   <Icona {...p}>

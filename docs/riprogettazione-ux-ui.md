@@ -187,7 +187,7 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
 ## 4. Area admin
 
 - **Accesso:** com'è oggi, con il marchio completo e il pulsante a pillola.
-- **Colori:** ogni azione ha una sua tinta e una sua icona, uguali dappertutto (home, scelta del tipo di operazione, card delle operazioni registrate), per distinguerle a colpo d'occhio: Convocati fucsia, Scambio blu, Prestiti ciano, Svincolo rosso, Prolungamento viola, Fine prestito verde acqua, Movimento FM verde, Aggiornamenti arancio, Asta oro.
+- **Colori:** ogni azione ha una sua tinta e una sua icona, uguali dappertutto (home, scelta del tipo di operazione, card delle operazioni registrate), per distinguerle a colpo d'occhio: Convocati fucsia, Scambio blu, Prestiti ciano, Svincolo rosso, Prolungamento viola, Fine prestito verde acqua, Movimento FM verde, Aggiornamenti arancio, Asta oro. Anche le voci delle Impostazioni hanno la loro: Parametri azzurro, Fasce lilla, Fantasquadre rosa, Regolamento verde smeraldo, Backup ambra.
 - **Navigazione:** Home, Rose, Mercato (icona del negozio, al posto di Operazioni) e Impostazioni. I vecchi indirizzi /admin/operazioni portano al Mercato.
 - **Home** (*fatta il 16/12/2026*):
   - titolo «Stagione 2026-27»; sulla stessa riga, a destra, l'interruttore del mercato con accanto «Chiuso» (testo spento) o «Aperto» (verde acceso). Aprire o chiudere passa da un pannello di conferma, con la parola CONFERMO se si chiudono dei prolungamenti;
@@ -206,9 +206,14 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
   - i link della pagina Rose (svincola, prolunga, termina il prestito) aprono la modale già compilata;
   - **Aggiornamenti:** la spiegazione dell'aggiornamento dal listone con tre riquadri, come le Operazioni: Totale, Quotazioni e In listone (la Serie A), nella tinta arancione degli aggiornamenti e ognuno con la sua icona, che torna anche nelle card degli ultimi aggiornamenti. Ogni riquadro apre la modale (*17/12/2026*): la spiegazione del tipo, il riquadro grande per scegliere il listone (sui desktop ci si può trascinare il file) e, scelto il file, la sua riga con i giocatori letti e la × per cambiarlo. Nell'anteprima gli avvisi stanno in cima, prima delle centinaia di righe; sotto, gli ultimi aggiornamenti;
   - **Asta:** la spiegazione dell'import e l'avviso che arriva con la M5, prima dell'asta invernale.
-- **Impostazioni:**
-  - diventano un elenco come «Opzioni di lega»: Parametri (con il riassunto a destra, per esempio «Rosa 23–35»), Fasce, Fantasquadre, Regolamento, Backup e ripristino;
-  - ognuna apre la sua pagina con la freccia indietro e «Salva» a pillola in fondo, come Leghe 2.
+- **Impostazioni** (*fatte il 17/12/2026*):
+  - un elenco come «Opzioni di lega», in tre gruppi: Parametri e Fasce, Fantasquadre e Regolamento, Backup e ripristino. Ogni voce ha la sua icona colorata e a destra il riassunto in azzurro: «Rosa 23–35», «6 fasce», «8 in lega», la data del regolamento in uso;
+  - ognuna apre la sua pagina (/admin/impostazioni/parametri, …) con la freccia indietro e «Salva» a pillola in fondo, come Leghe 2: resta in vista sopra la barra di navigazione, spenta finché non c'è niente da salvare; accanto compare «Annulla» per tornare ai valori salvati. I vecchi indirizzi come /admin/impostazioni#backup portano alla pagina della voce;
+  - **Parametri:** due gruppi, Rosa e Convocati; ogni parametro è una riga con − e + a destra e sotto, se cambiato, il valore salvato. «Salva» apre il pannello di conferma con le modifiche e la parola CONFERMO;
+  - **Fasce:** un riquadro per fascia con l'intervallo di valore in azzurro e i tre campi (valore fino a, dq positivo, dq negativo); sotto «Aggiungi una fascia» e «Togli l'ultima». Anche qui si conferma con CONFERMO;
+  - **Fantasquadre:** l'elenco delle squadre in lega (e di quelle uscite, se ce ne sono) con il palmarès sotto il nome; ognuna apre la sua pagina con i due nomi e il palmarès con − e +;
+  - **Regolamento:** la riga che apre il regolamento con la data della versione in uso, poi il riquadro grande per scegliere il file .md (lo stesso del listone) e «Pubblica» in fondo;
+  - **Backup e ripristino:** «Scarica il backup», le copie automatiche da scaricare (salvate prima di ogni aggiornamento dal listone e di ogni ripristino) e il ripristino: scelto il file, «Ripristina» in rosso apre il pannello con la parola RIPRISTINA.
 
 ## 5. Desktop
 
@@ -243,4 +248,4 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
 4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Fatto il 16/12/2026.*
-5. Area admin (§4). *Home, Mercato e Rose fatti il 16/12/2026; restano le Impostazioni.*
+5. Area admin (§4). *Home, Mercato e Rose fatti il 16/12/2026, Impostazioni il 17/12/2026.*

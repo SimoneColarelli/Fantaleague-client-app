@@ -191,7 +191,7 @@ function LayoutAdmin() {
               <Route path="rose" element={<Rose />} />
               <Route path="mercato" element={<Mercato />} />
               <Route path="operazioni" element={<VersoMercato />} />
-              <Route path="impostazioni" element={<Impostazioni />} />
+              <Route path="impostazioni/*" element={<Impostazioni />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

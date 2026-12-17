@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { leggiJson } from '../dati/api';
 import { queryRegolamento } from '../dati/query';
 import {
   MAX_CARATTERI_REGOLAMENTO,
@@ -8,29 +8,23 @@ import {
   type BackupSalvatoApi,
   type EsitoScritturaApi,
 } from '../shared/admin';
-import { leggiJson } from '../dati/api';
 import { numero } from '../ui/formato';
 import { chiaviAdmin, inviaJson, useScrittura } from './api';
+import { Bolla } from './azioni';
 import { giorno, istante } from './comuni';
-import { ConfermaParola, MessaggioErrore, MessaggioEsito, Pulsante, SceltaFile, Sezione } from './componenti';
+import { ConfermaInPannello, MessaggioErrore, MessaggioEsito, RiquadroFile } from './componenti';
+import { Gruppo, PaginaVoce, PillolaSalva, Riquadro, RigaLink } from './voci';
 
 const kb = (byte: number) => `${numero(Math.max(1, Math.round(byte / 1024)))} KB`;
 
 // ——— Regolamento ———
 
-export function CaricaRegolamento({ versione }: { versione: number }) {
+export function PaginaRegolamento({ versione }: { versione: number }) {
   const attuale = useQuery(queryRegolamento);
-  const [file, setFile] = useState<{
-    nome: string;
-    byte: number;
-    markdown: string;
-  } | null>(null);
+  const [file, setFile] = useState<{ nome: string; byte: number; markdown: string } | null>(null);
   const [erroreFile, setErroreFile] = useState<string | null>(null);
   const carica = useScrittura((markdown: string) =>
-    inviaJson<EsitoScritturaApi>('POST', '/api/admin/regolamento', {
-      versione,
-      markdown,
-    }),
+    inviaJson<EsitoScritturaApi>('POST', '/api/admin/regolamento', { versione, markdown }),
   );
 
   const scegli = async (f: File) => {
@@ -48,53 +42,57 @@ export function CaricaRegolamento({ versione }: { versione: number }) {
     .split('\n')
     .find((r) => r.trim() !== '')
     ?.replace(/^#+\s*/, '');
+  const caricatoIl = attuale.data?.caricatoIl;
 
   return (
-    <Sezione
-      id="regolamento"
+    <PaginaVoce
       titolo="Regolamento"
-      descrizione={
-        <>
-          {attuale.data?.caricatoIl ? `Versione in uso caricata il ${giorno(attuale.data.caricatoIl)}. ` : ''}
-          Carica il file .md aggiornato: le versioni precedenti restano salvate nel database.{' '}
-          <Link to="/regolamento" className="text-testo underline underline-offset-2">
-            Apri il regolamento
-          </Link>
-        </>
-      }
+      descrizione="Carica il file .md aggiornato: va subito nella pagina pubblica e le versioni precedenti restano salvate nel database."
     >
-      <div className="space-y-3">
-        {!file && <SceltaFile accetta=".md,.markdown,.txt,text/markdown" testo="Scegli il file" onFile={scegli} />}
-        {erroreFile && <p className="text-sm text-negativo">{erroreFile}</p>}
-        {file && (
-          <div className="space-y-3 rounded-xl bg-rialzo p-4">
-            <p className="text-sm">
-              <span className="font-medium">{file.nome}</span>
-              <span className="text-secondario"> · {kb(file.byte)}</span>
-              {titolo && <span className="block text-secondario">Inizia con: {titolo}</span>}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Pulsante
-                tono="primario"
-                inCorso={carica.isPending}
-                onClick={() =>
-                  carica.mutate(file.markdown, {
-                    onSuccess: () => setFile(null),
-                  })
-                }
-              >
-                Pubblica il regolamento
-              </Pulsante>
-              <Pulsante tono="piatto" disabled={carica.isPending} onClick={() => setFile(null)}>
-                Annulla
-              </Pulsante>
-            </div>
-          </div>
-        )}
-        <MessaggioErrore errore={carica.error} />
-        <MessaggioEsito esito={carica.data} testo="Regolamento pubblicato." />
-      </div>
-    </Sezione>
+      <Gruppo>
+        <RigaLink
+          a="/regolamento"
+          azione="regolamento"
+          titolo="Apri il regolamento"
+          sottotitolo={
+            attuale.isPending
+              ? 'Caricamento…'
+              : caricatoIl
+                ? `Versione in uso caricata il ${giorno(caricatoIl)}`
+                : 'Nessuna versione caricata'
+          }
+        />
+      </Gruppo>
+      <Riquadro titolo="Nuova versione">
+        <RiquadroFile
+          accetta=".md,.markdown,.txt,text/markdown"
+          titolo="Scegli il file del regolamento"
+          descrizione="Un file .md, con i titoli che diventano l'indice."
+          file={
+            file && {
+              nome: file.nome,
+              dettaglio: titolo ? `${kb(file.byte)} · inizia con «${titolo}»` : kb(file.byte),
+            }
+          }
+          iconaFile={<Bolla azione="regolamento" />}
+          onFile={scegli}
+          onTogli={() => {
+            carica.reset();
+            setFile(null);
+          }}
+        />
+        {erroreFile && <p className="px-1 text-sm text-negativo">{erroreFile}</p>}
+      </Riquadro>
+
+      <MessaggioErrore errore={carica.error} />
+      <MessaggioEsito esito={carica.data} testo="Regolamento pubblicato." />
+      <PillolaSalva
+        testo="Pubblica"
+        disabled={!file}
+        inCorso={carica.isPending}
+        onClick={() => file && carica.mutate(file.markdown, { onSuccess: () => setFile(null) })}
+      />
+    </PaginaVoce>
   );
 }
 
@@ -135,7 +133,7 @@ function leggiBackup(nome: string, testo: string): BackupLetto | string {
   };
 }
 
-export function BackupERipristino({ versione }: { versione: number }) {
+export function PaginaBackup({ versione }: { versione: number }) {
   const salvati = useQuery({
     queryKey: chiaviAdmin.backupSalvati,
     queryFn: () => leggiJson<BackupSalvatoApi[]>('/api/admin/backup/salvati'),
@@ -144,10 +142,11 @@ export function BackupERipristino({ versione }: { versione: number }) {
   });
   const [backup, setBackup] = useState<BackupLetto | null>(null);
   const [erroreFile, setErroreFile] = useState<string | null>(null);
-  const ripristina = useScrittura((conferma: string) =>
+  const [conferma, setConferma] = useState(false);
+  const ripristina = useScrittura((parola: string) =>
     inviaJson<EsitoScritturaApi>('POST', '/api/admin/ripristino', {
       versione,
-      conferma,
+      conferma: parola,
       backup: backup!.contenuto,
     }),
   );
@@ -162,78 +161,105 @@ export function BackupERipristino({ versione }: { versione: number }) {
   };
 
   return (
-    <Sezione
-      id="backup"
-      titolo="Backup"
+    <PaginaVoce
+      titolo="Backup e ripristino"
       descrizione="Un file JSON con tutti i dati della lega. Scaricane uno prima delle modifiche importanti e tienilo da parte."
     >
-      <div className="space-y-5">
-        <a
-          href="/api/admin/backup"
-          download
-          className="inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-medium transition bg-primario text-su-primario hover:brightness-110 active:brightness-95"
-        >
-          Scarica il backup
-        </a>
+      <Gruppo>
+        <RigaLink
+          scarica
+          a="/api/admin/backup"
+          azione="backup"
+          titolo="Scarica il backup"
+          sottotitolo="Tutti i dati di adesso"
+        />
+      </Gruppo>
 
-        <div>
-          <h3 className="text-sm font-semibold">Copie automatiche</h3>
-          <p className="mt-0.5 text-sm text-secondario">Salvate prima di ogni ripristino; restano le ultime 10.</p>
-          {salvati.data && salvati.data.length > 0 ? (
-            <ul className="mt-2 divide-y divide-linea rounded-xl bg-rialzo">
-              {salvati.data.map((b) => (
-                <li key={b.id} className="flex items-center gap-3 py-1 pr-1 pl-4">
-                  <span className="min-w-0 flex-1 py-2 text-sm">
-                    <span className="block truncate">{b.motivo}</span>
-                    <span className="block text-xs text-tenue">{istante(b.creatoIl)}</span>
-                  </span>
-                  <a
-                    href={`/api/admin/backup/salvati/${b.id}`}
-                    download
-                    className="flex h-11 items-center rounded-full px-4 text-sm text-secondario transition-colors hover:bg-attivo hover:text-testo"
-                  >
-                    Scarica
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-sm text-tenue">{salvati.isPending ? 'Caricamento…' : 'Nessuna copia per ora.'}</p>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <div>
-            <h3 className="text-sm font-semibold">Ripristino</h3>
-            <p className="mt-0.5 text-sm text-secondario">
-              Sostituisce tutti i dati con quelli del file. Prima viene salvata una copia automatica di quelli attuali.
-            </p>
-          </div>
-          {!backup && <SceltaFile accetta=".json,application/json" testo="Scegli il backup" onFile={scegli} />}
-          {erroreFile && <p className="text-sm text-negativo">{erroreFile}</p>}
-          {backup && (
-            <ConfermaParola
-              parola={PAROLA_RIPRISTINO}
-              descrizione={
-                <>
-                  <p>
-                    <span className="font-medium">{backup.nome}</span>, creato il {istante(backup.creatoIl)}:{' '}
-                    {backup.conteggi.fantasquadre} fantasquadre, {numero(backup.conteggi.contratti)} contratti,{' '}
-                    {numero(backup.conteggi.operazioni)} operazioni.
-                  </p>
-                  <p className="mt-1 text-secondario">Tutti i dati attuali saranno sostituiti da questi.</p>
-                </>
-              }
-              testoPulsante="Ripristina"
-              inCorso={ripristina.isPending}
-              onAnnulla={() => setBackup(null)}
-              onConferma={(parola) => ripristina.mutate(parola, { onSuccess: () => setBackup(null) })}
+      <Gruppo
+        titolo="Copie automatiche"
+        nota="Salvate prima di ogni aggiornamento dal listone e di ogni ripristino; restano le ultime 10."
+      >
+        {salvati.data && salvati.data.length > 0 ? (
+          salvati.data.map((b) => (
+            <RigaLink
+              key={b.id}
+              scarica
+              a={`/api/admin/backup/salvati/${b.id}`}
+              titolo={b.motivo}
+              sottotitolo={istante(b.creatoIl)}
             />
-          )}
-          <MessaggioErrore errore={ripristina.error} />
-          <MessaggioEsito esito={ripristina.data} testo="Backup ripristinato." />
-        </div>
-      </div>
-    </Sezione>
+          ))
+        ) : (
+          <li className="px-4 py-4 text-sm text-tenue">
+            {salvati.isPending ? 'Caricamento…' : 'Nessuna copia per ora.'}
+          </li>
+        )}
+      </Gruppo>
+
+      <Riquadro titolo="Ripristino">
+        <p className="px-1 pt-1 text-sm text-secondario">
+          Sostituisce tutti i dati con quelli del file. Prima si salva una copia automatica di quelli attuali.
+        </p>
+        <RiquadroFile
+          accetta=".json,application/json"
+          titolo="Scegli il backup"
+          descrizione="Il file JSON scaricato da qui."
+          file={
+            backup && {
+              nome: backup.nome,
+              dettaglio: `Creato il ${istante(backup.creatoIl)} · ${backup.conteggi.fantasquadre} fantasquadre, ${numero(backup.conteggi.contratti)} contratti, ${numero(backup.conteggi.operazioni)} operazioni`,
+            }
+          }
+          iconaFile={<Bolla azione="backup" />}
+          onFile={scegli}
+          onTogli={() => {
+            ripristina.reset();
+            setBackup(null);
+          }}
+        />
+        {erroreFile && <p className="px-1 text-sm text-negativo">{erroreFile}</p>}
+      </Riquadro>
+
+      <MessaggioEsito esito={ripristina.data} testo="Backup ripristinato." />
+      {backup && (
+        <PillolaSalva
+          testo="Ripristina"
+          pericolo
+          onClick={() => {
+            ripristina.reset();
+            setConferma(true);
+          }}
+        />
+      )}
+      <ConfermaInPannello
+        aperto={conferma}
+        titolo="Ripristinare il backup?"
+        parola={PAROLA_RIPRISTINO}
+        descrizione={
+          backup && (
+            <>
+              <p>
+                <span className="font-medium">{backup.nome}</span>, creato il {istante(backup.creatoIl)}:{' '}
+                {backup.conteggi.fantasquadre} fantasquadre, {numero(backup.conteggi.contratti)} contratti,{' '}
+                {numero(backup.conteggi.operazioni)} operazioni.
+              </p>
+              <p className="mt-1 text-secondario">Tutti i dati attuali saranno sostituiti da questi.</p>
+            </>
+          )
+        }
+        testoPulsante="Ripristina"
+        inCorso={ripristina.isPending}
+        errore={ripristina.error}
+        onConferma={(parola) =>
+          ripristina.mutate(parola, {
+            onSuccess: () => {
+              setConferma(false);
+              setBackup(null);
+            },
+          })
+        }
+        onChiudi={() => setConferma(false)}
+      />
+    </PaginaVoce>
   );
 }

@@ -74,6 +74,13 @@
   --color-op-aggiornamento: #fb923c;
   --color-op-asta: #facc15;
   --color-op-scadenze: #94a3b8;
+
+  /* Voci delle impostazioni dell'area admin. */
+  --color-imp-parametri: #38bdf8;
+  --color-imp-fasce: #c084fc;
+  --color-imp-squadre: #fb7185;
+  --color-imp-regolamento: #34d399;
+  --color-imp-backup: #fbbf24;
 }
 
 @layer base {
