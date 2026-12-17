@@ -85,7 +85,7 @@ export function Intestazione({
           aria-label={`${
             mercatoAperto
               ? 'Cambi dei convocati illimitati: mercato aperto'
-              : `${usati} cambi dei convocati usati su ${max}${finiti ? ': cambi finiti' : ''}`
+              : `${plurale(usati, 'cambio dei convocati usato', 'cambi dei convocati usati')} su ${max}${finiti ? ': cambi finiti' : ''}`
           }. Apri l'elenco dei cambi del periodo`}
         >
           {finiti && <IconaAttenzione className="size-4 flex-none" />}

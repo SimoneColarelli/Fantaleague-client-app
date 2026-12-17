@@ -185,7 +185,8 @@ function testoSalvataggio(r: { convocati: number; serieA: number }): string {
   if (r.convocati > 0)
     parti.push(`${r.convocati} ${r.convocati === 1 ? 'cambio dei convocati' : 'cambi dei convocati'}`);
   if (r.serieA > 0) parti.push(`${r.serieA} ${r.serieA === 1 ? 'cambio di Serie A' : 'cambi di Serie A'}`);
-  return `Salvati ${parti.join(' e ')}.`;
+  // «Salvato 1 cambio», «Salvati 2 cambi», «Salvati 1 cambio … e 1 cambio …».
+  return `${r.convocati + r.serieA === 1 ? 'Salvato' : 'Salvati'} ${parti.join(' e ')}.`;
 }
 
 function Riepilogo({
