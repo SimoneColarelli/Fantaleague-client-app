@@ -195,10 +195,10 @@ Le altre domande sono nel §6: i giocatori presi in prestito, gli altri avvisi s
   - le rose in un'etichetta: verde «Rose in regola», arancione «N rose fuori regola» (toccandola si apre l'elenco delle squadre con gli avvisi, ognuna porta alla sua rosa), grigia a mercato aperto perché gli avvisi sono sospesi;
   - azioni rapide a gruppi, con l'icona colorata: «Rose» con Convocati e Serie A; «Mercato» con Operazioni, Aggiornamenti e Asta, che portano alle schede del Mercato;
   - tolte la card del sito pubblico e le scorciatoie per Backup e Regolamento (restano nelle Impostazioni).
-- **Rose:**
-  - stesso selettore della home pubblica al posto delle schede;
-  - una barra con In rosa (35/35), Convocati (30/30), Portieri convocati (2/2) e Cambi (0/2);
-  - le righe hanno i ruoli Mantra, senza i gruppi per ruolo, e gli interruttori Serie A e Conv. in azzurro chiaro come in Leghe 2.
+- **Rose** (*fatta il 16/12/2026*):
+  - titolo senza sottotitolo; la squadra si sceglie con la stessa pillola grande della home pubblica (nell'elenco, sotto il nome, «modifiche da salvare» per le squadre toccate);
+  - una sola barra con In rosa, Convocati e Cambi (con i limiti sotto; rosso se fuori dai limiti, «Liberi» a mercato aperto). Il numero dei portieri non c'è più: se mancano, lo dice l'avviso arancione sotto la barra;
+  - un solo elenco in ordine di ruolo Mantra, senza i gruppi per ruolo: nome, squadra di Serie A e sotto i ruoli; gli interruttori Serie A e Conv. in azzurro chiaro come in Leghe 2.
 - **Mercato** (*fatto il 16/12/2026*): segmenti Operazioni, Aggiornamenti e Asta; quello scelto si accende della tinta della sua azione.
   - **Operazioni:** la scelta del tipo è una griglia di riquadri con l'icona colorata (3 colonne sul telefono, 6 sui desktop) al posto delle pillole che scorrono di lato. Il movimento FM prende la riga di Leghe 3–4: la squadra con i suoi FM a destra, sotto l'importo con − e +; il segno dice se è un addebito o un accredito. Sotto, le ultime operazioni con l'icona del tipo e «Annulla» sulla più recente;
   - **Aggiornamenti:** l'aggiornamento dal listone, poi gli ultimi aggiornamenti;
@@ -240,4 +240,4 @@ Un passo alla volta. Ogni passo si prova sul server di prova, su telefono e desk
 2. Fantasquadre (§3.1). *Fatta il 16/12/2026.*
 3. Giocatori e scheda del giocatore (§3.2–3.3). *Fatta il 16/12/2026.*
 4. Operazioni, Simulatori e Regolamento (§3.4–3.6). *Fatto il 16/12/2026.*
-5. Area admin (§4). *Home e Mercato fatti il 16/12/2026; restano Rose e Impostazioni.*
+5. Area admin (§4). *Home, Mercato e Rose fatti il 16/12/2026; restano le Impostazioni.*

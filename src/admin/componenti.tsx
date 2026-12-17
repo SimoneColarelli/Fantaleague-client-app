@@ -94,6 +94,7 @@ export function Interruttore({
   disabilitato = false,
   modificato = false,
   compatto = false,
+  tono = 'positivo',
 }: {
   acceso: boolean;
   onCambia: (acceso: boolean) => void;
@@ -103,6 +104,8 @@ export function Interruttore({
   modificato?: boolean;
   /** Più stretto, per stare sulla riga di un titolo. */
   compatto?: boolean;
+  /** Acceso verde (per esempio il mercato aperto) o azzurro chiaro come in Leghe (le scelte delle rose). */
+  tono?: 'positivo' | 'primario';
 }) {
   return (
     <button
@@ -118,13 +121,13 @@ export function Interruttore({
     >
       <span
         className={`relative rounded-full transition-colors ${compatto ? 'h-6 w-11' : 'h-7 w-12'} ${
-          acceso ? 'bg-positivo' : 'bg-controllo'
+          acceso ? (tono === 'primario' ? 'bg-primario' : 'bg-positivo') : 'bg-controllo'
         }`}
       >
         <span
-          className={`absolute rounded-full bg-testo transition-transform motion-reduce:transition-none ${
-            compatto ? 'top-[3px] left-[3px] size-[18px]' : 'top-1 left-1 size-5'
-          } ${acceso ? 'translate-x-5' : ''}`}
+          className={`absolute rounded-full transition-transform motion-reduce:transition-none ${
+            acceso && tono === 'primario' ? 'bg-su-primario' : 'bg-testo'
+          } ${compatto ? 'top-[3px] left-[3px] size-[18px]' : 'top-1 left-1 size-5'} ${acceso ? 'translate-x-5' : ''}`}
         />
       </span>
       {modificato && <span aria-hidden="true" className="absolute top-1.5 right-0.5 size-2 rounded-full bg-avviso" />}

@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { isConvocato } from '../domain/rosa';
-import { RUOLI, type DataIso } from '../domain/tipi';
-import { NOMI_RUOLI } from '../public/giocatori/elenco';
+import type { DataIso } from '../domain/tipi';
 import type { DatiAdminApi, EsitoScritturaApi, ModificheRose } from '../shared/admin';
 import type { DatiApi } from '../shared/api';
 import { contrattoRosa, vistaLega, type VistaGiocatore, type VistaLega, type VistaSquadra } from '../shared/lega';
+import { BarraNumeri } from '../ui/BarraNumeri';
 import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
 import { IconaAttenzione, IconaGiu } from '../ui/Icone';
+import { posizioneMantra, RuoliMantra } from '../ui/RuoliMantra';
+import { Selettore } from '../ui/Selettore';
 import { inviaJson, useScrittura } from './api';
 import { ConDatiAdmin } from './comuni';
 import { Interruttore, MessaggioErrore, MessaggioEsito, Pulsante } from './componenti';
-import { centraInFila } from '../ui/scroll';
 
 type Modifica = { convocato?: boolean; inSerieA?: boolean };
 type Modifiche = Map<number, Modifica>;
@@ -45,7 +46,7 @@ function datiDopo(dati: DatiApi, modifiche: Modifiche, oggi: DataIso): DatiApi {
 export function Rose() {
   return (
     <div className="space-y-4">
-      <TitoloPagina titolo="Rose" sottotitolo="Convocati e Serie A: cambia quello che serve e salva tutto insieme." />
+      <TitoloPagina titolo="Rose" />
       <ConDatiAdmin>{(lega, dati) => <EditorRose lega={lega} dati={dati} />}</ConDatiAdmin>
     </div>
   );
@@ -102,11 +103,17 @@ function EditorRose({ lega, dati }: { lega: VistaLega; dati: DatiAdminApi }) {
 
   return (
     <>
-      <SchedeSquadreAdmin
-        squadre={dopo.squadre}
-        sceltaId={scelta.squadra.id}
-        modificate={squadreModificate}
-        onScegli={(id) => setParams({ squadra: String(id) }, { replace: true })}
+      {/* La scelta della squadra come nella home pubblica; nell'elenco, chi ha modifiche da salvare. */}
+      <Selettore
+        etichetta="Fantasquadra"
+        valore={String(scelta.squadra.id)}
+        opzioni={dopo.squadre.map(({ squadra }) => ({
+          valore: String(squadra.id),
+          testo: squadra.nome,
+          dettaglio: squadreModificate.has(squadra.id) ? 'modifiche da salvare' : undefined,
+        }))}
+        onCambia={(v) => setParams({ squadra: v }, { replace: true })}
+        className="lg:max-w-sm"
       />
       <Riepilogo
         vista={scelta}
@@ -181,67 +188,6 @@ function testoSalvataggio(r: { convocati: number; serieA: number }): string {
   return `Salvati ${parti.join(' e ')}.`;
 }
 
-function SchedeSquadreAdmin({
-  squadre,
-  sceltaId,
-  modificate,
-  onScegli,
-}: {
-  squadre: VistaSquadra[];
-  sceltaId: number;
-  modificate: Set<number | undefined>;
-  onScegli: (id: number) => void;
-}) {
-  const scelta = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    centraInFila(scelta.current);
-  }, [sceltaId]);
-
-  return (
-    <nav aria-label="Fantasquadre" className="-mx-4 border-b border-linea md:-mx-6 lg:mx-0">
-      <ul className="senza-barra flex overflow-x-auto px-1 md:px-3 lg:-mx-3 lg:px-0">
-        {squadre.map(({ squadra }) => {
-          const attiva = squadra.id === sceltaId;
-          return (
-            <li key={squadra.id} className="flex-none">
-              <button
-                type="button"
-                ref={attiva ? scelta : undefined}
-                onClick={() => onScegli(squadra.id)}
-                aria-current={attiva ? 'true' : undefined}
-                className={`relative flex h-11 items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors ${
-                  attiva ? 'font-medium text-testo' : 'text-tenue hover:text-secondario'
-                }`}
-              >
-                {squadra.nome}
-                {modificate.has(squadra.id) && (
-                  <span aria-label="con modifiche da salvare" className="size-1.5 rounded-full bg-avviso" />
-                )}
-                {attiva && (
-                  <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-testo" />
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-function Conteggio({ etichetta, valore, min, max }: { etichetta: string; valore: number; min: number; max?: number }) {
-  const fuori = valore < min || (max !== undefined && valore > max);
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-tenue">{etichetta}</dt>
-      <dd className="mt-0.5 flex items-baseline gap-1.5">
-        <span className={`num text-xl font-semibold ${fuori ? 'text-negativo' : ''}`}>{valore}</span>
-        <span className="num text-xs text-tenue">{max === undefined ? `min ${min}` : `${min}–${max}`}</span>
-      </dd>
-    </div>
-  );
-}
-
 function Riepilogo({
   vista,
   prima,
@@ -264,24 +210,46 @@ function Riepilogo({
   const cambi = vista.cambiUsati + (lega.mercatoAperto ? 0 : entrate);
   const troppi = !lega.mercatoAperto && cambi > p.maxCambiNonMercato;
 
+  const fuori = (n: number, min: number, max: number) => (n < min || n > max ? 'text-negativo' : '');
+
   return (
-    <section aria-label={`Riepilogo di ${vista.squadra.nome}`} className="space-y-3 rounded-2xl bg-superficie p-4">
-      <dl className="grid grid-cols-3 gap-3">
-        <Conteggio etichetta="In rosa" valore={r.rosa} min={p.minRosa} max={p.maxRosa} />
-        <Conteggio etichetta="Convocati" valore={r.convocati} min={p.minConvocati} max={p.maxConvocati} />
-        <Conteggio etichetta="Portieri conv." valore={r.portieriConvocati} min={p.minPortieri} />
-      </dl>
-      <p className={`text-sm ${troppi ? 'text-negativo' : 'text-secondario'}`}>
-        {lega.mercatoAperto
-          ? 'Mercato aperto: i cambi dei convocati non contano.'
-          : `Cambi fuori mercato: ${cambi} di ${p.maxCambiNonMercato}${entrate > 0 ? ` (${entrate} con queste modifiche)` : ''}.`}
-        {troppi && ' Troppi: il salvataggio sarà rifiutato.'}
-      </p>
+    <section aria-label={`Riepilogo di ${vista.squadra.nome}`} className="space-y-3">
+      <BarraNumeri
+        etichetta={`Numeri della rosa di ${vista.squadra.nome}`}
+        voci={[
+          {
+            etichetta: 'In rosa',
+            valore: <span className={fuori(r.rosa, p.minRosa, p.maxRosa)}>{r.rosa}</span>,
+            nota: <span className="text-tenue">{`${p.minRosa}–${p.maxRosa}`}</span>,
+          },
+          {
+            etichetta: 'Convocati',
+            valore: <span className={fuori(r.convocati, p.minConvocati, p.maxConvocati)}>{r.convocati}</span>,
+            nota: <span className="text-tenue">{`${p.minConvocati}–${p.maxConvocati}`}</span>,
+          },
+          lega.mercatoAperto
+            ? { etichetta: 'Cambi', valore: 'Liberi', nota: <span className="text-tenue">mercato aperto</span> }
+            : {
+                etichetta: 'Cambi',
+                valore: (
+                  <span className={troppi ? 'text-negativo' : ''}>
+                    {cambi}
+                    <span className="text-base font-semibold text-tenue">/{p.maxCambiNonMercato}</span>
+                  </span>
+                ),
+                nota: troppi ? (
+                  <span className="font-semibold text-negativo">troppi: non si salva</span>
+                ) : (
+                  <span className="text-tenue">{entrate > 0 ? `${entrate} da salvare` : 'fuori mercato'}</span>
+                ),
+              },
+        ]}
+      />
       {!lega.mercatoAperto && vista.avvisi.length > 0 && (
-        <ul className="space-y-1">
+        <ul className="space-y-1.5 rounded-2xl bg-arancio-fondo px-4 py-3">
           {vista.avvisi.map((a) => (
             <li key={a} className="flex gap-2 text-sm">
-              <IconaAttenzione className="mt-0.5 size-4 flex-none text-avviso" />
+              <IconaAttenzione className="mt-0.5 size-4 flex-none text-arancio" />
               {a}
             </li>
           ))}
@@ -290,6 +258,11 @@ function Riepilogo({
     </section>
   );
 }
+
+/** Giocatori in ordine di ruolo Mantra, poi di nome. */
+const perRuolo = (x: VistaGiocatore, y: VistaGiocatore) =>
+  posizioneMantra(x.contratto.giocatore) - posizioneMantra(y.contratto.giocatore) ||
+  x.contratto.giocatore.nome.localeCompare(y.contratto.giocatore.nome, 'it');
 
 function ListaRosa({
   vista,
@@ -304,37 +277,32 @@ function ListaRosa({
   modifiche: Modifiche;
   onCambia: (contrattoId: number, campo: keyof Modifica, valore: boolean) => void;
 }) {
+  const giocatori = [...vista.lista].sort(perRuolo);
   return (
     <div className="space-y-5">
-      {RUOLI.map((ruolo) => {
-        const giocatori = vista.lista.filter((g) => g.contratto.giocatore.ruolo === ruolo);
-        if (giocatori.length === 0) return null;
-        return (
-          <section key={ruolo} aria-labelledby={`ruolo-${ruolo}`}>
-            <div className="flex items-end gap-1 px-1 pb-1">
-              <h2 id={`ruolo-${ruolo}`} className="flex-1 text-sm font-semibold">
-                {NOMI_RUOLI[ruolo]} <span className="num font-normal text-tenue">{giocatori.length}</span>
-              </h2>
-              <span className="w-14 text-center text-xs text-tenue">Serie A</span>
-              <span className="w-14 text-center text-xs text-tenue">Conv.</span>
-            </div>
-            <ul className="divide-y divide-linea rounded-2xl bg-superficie">
-              {giocatori.map((g) => (
-                <RigaGiocatore
-                  key={g.contratto.id}
-                  g={g}
-                  lega={lega}
-                  squadraId={vista.squadra.id}
-                  iniziale={iniziali.get(g.contratto.id)!}
-                  modifica={modifiche.get(g.contratto.id)}
-                  conModifiche={modifiche.size > 0}
-                  onCambia={onCambia}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <section aria-labelledby="titolo-rosa">
+        <div className="flex items-end gap-1 px-1 pb-1.5">
+          <h2 id="titolo-rosa" className="flex-1 text-lg font-semibold">
+            Giocatori <span className="num font-normal text-tenue">{giocatori.length}</span>
+          </h2>
+          <span className="w-14 text-center text-xs text-tenue">Serie A</span>
+          <span className="w-14 text-center text-xs text-tenue">Conv.</span>
+        </div>
+        <ul className="divide-y divide-linea rounded-3xl bg-superficie">
+          {giocatori.map((g) => (
+            <RigaGiocatore
+              key={g.contratto.id}
+              g={g}
+              lega={lega}
+              squadraId={vista.squadra.id}
+              iniziale={iniziali.get(g.contratto.id)!}
+              modifica={modifiche.get(g.contratto.id)}
+              conModifiche={modifiche.size > 0}
+              onCambia={onCambia}
+            />
+          ))}
+        </ul>
+      </section>
       {vista.prestatiAltrove.length > 0 && (
         <p className="px-1 text-sm text-secondario">
           In prestito ad altre squadre (si cambiano dalla rosa di chi li ha):{' '}
@@ -384,17 +352,18 @@ function RigaGiocatore({
 
   const testo = (
     <>
-      <span className={`block truncate text-sm font-medium ${inSerieA ? '' : 'text-secondario'}`}>{nome}</span>
+      <span className={`block truncate text-[15px] font-semibold ${inSerieA ? '' : 'text-secondario'}`}>{nome}</span>
       <span className="block truncate text-xs text-tenue">
         {c.giocatore.squadraSerieA || 'Senza squadra'}
         {daAltri &&
           ` · in prestito da ${lega.nomi.get(c.fantasquadraId)} fino al ${formattaData(c.prestito!.dataFine)}`}
       </span>
+      <RuoliMantra giocatore={c.giocatore} className="mt-1.5" />
     </>
   );
 
   return (
-    <li className="py-1 pr-1 pl-4">
+    <li className="py-1.5 pr-1 pl-4">
       <div className="flex min-h-12 items-center gap-1">
         {conModifiche ? (
           <div className="min-w-0 flex-1 py-1">{testo}</div>
@@ -412,12 +381,14 @@ function RigaGiocatore({
           </button>
         )}
         <Interruttore
+          tono="primario"
           acceso={inSerieA}
           etichetta={`${nome} in Serie A`}
           modificato={modifica?.inSerieA !== undefined}
           onCambia={(v) => onCambia(c.id, 'inSerieA', v)}
         />
         <Interruttore
+          tono="primario"
           acceso={convocato}
           etichetta={`${nome} convocato`}
           disabilitato={!convocabile && iniziale.contratto.convocato === convocato}
@@ -426,7 +397,7 @@ function RigaGiocatore({
         />
       </div>
       {aperto && !conModifiche && (
-        <div className="flex flex-wrap gap-2 pt-1 pb-2">
+        <div className="flex flex-wrap gap-2 pt-1.5 pb-2">
           {azioni.map(([etichetta, query]) => (
             <Link
               key={etichetta}
