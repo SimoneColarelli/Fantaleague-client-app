@@ -547,6 +547,8 @@ Stesso tema e stessa struttura del client pubblico (barra in basso sul telefono,
 
 Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predefinita: i dati live). La verifica è passata: 8 fantasquadre, 280 giocatori, 240 convocati e i due scambi. Lo script lavora in un'unica transazione e annulla tutto se il controllo finale trova differenze. Su un database già popolato va lanciato con `--azzera`.
 
+Eseguita il 17/12/2026 sul ramo `production`, con i dati live di quel giorno, per il passaggio in produzione. La verifica è passata con gli stessi numeri; FM, valore rosa, patrimonio, rosa e convocati di ogni squadra coincidono con la v1. La rete della sessione non lasciava passare i WebSocket. Per questo le migrazioni dello schema e `migraDatiV1` sono girate con il driver HTTP di Neon, senza la transazione unica, su un database vuoto che nessuno usava; la verifica finale si è fatta sul database stesso. Prima è stata fatta la stessa migrazione, con la verifica, su un Postgres in memoria.
+
 ## 11. Test
 
 - Unit test del modulo di dominio con i casi di questo documento: valore di svincolo, scambio del 17/09, scadenze, prolungamenti, rosa, cambi.
@@ -569,12 +571,12 @@ Eseguita il 14/12/2026 sul ramo `dev` con `npm run db:migra-v1` (sorgente predef
 | M3 | Operazioni (scambi, prestiti, svincoli, prolungamenti), Operazioni pubbliche, simulatori, annullamento | fatta il 15/12/2026, provata in locale con `npm run dev:prova` |
 | M4 | Aggiornamenti dal file 1 | fatti il 15/12/2026, con il controllo dei ruoli, provati in locale con `npm run dev:prova` sul listone reale |
 | UX | Riprogettazione UX/UI | decisa dall'utente il 15/12/2026: viene prima del passaggio in produzione |
-| Test | Test delle funzionalità sui casi indicati dall'utente | dopo la riprogettazione UX/UI; chiude il lavoro prima della produzione |
-| Produzione | Passaggio in produzione (§13) | dopo UX e Test |
+| Test | Test delle funzionalità sui casi indicati dall'utente | fatto il 17/12/2026: convocati e Serie A, operazioni di mercato, backup (`server/collaudo.test.ts`) |
+| Produzione | Passaggio in produzione (§13) | fatto il 17/12/2026 |
 | M5 | Import dell'asta, export per Leghe, scadenze | prima dell'asta invernale (febbraio) |
 
 ## 13. Punti aperti
 
 1. **[FATTO il 15/12/2026] Credenziali admin del deploy preview:** `ADMIN_PASSWORD` e `ADMIN_SESSION_SECRET` sono impostate su Netlify per il solo contesto deploy-preview; quelle di produzione saranno diverse (§9).
 2. **[FATTO il 17/12/2026] Nomi delle squadre su Leghe** (`nome_leghe`): indicati dall'utente. Su Leghe U.S. Cremonegre si chiama «curatta» e DeLorean FC «Delorian FC»; le altre squadre hanno lo stesso nome. La migrazione li salva in `nome_leghe`, e si cambiano nelle Impostazioni, alla voce Fantasquadre.
-3. **[DA FARE] Passaggio in produzione (dopo la riprogettazione UX/UI e i test, §12):** tabelle sul ramo di produzione di Neon, `npm run db:migra-v1` sui dati live più recenti (§10), variabili d'ambiente del contesto di produzione su Netlify (`DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, diverse da quelle del deploy preview), poi il merge della PR #2 in `main`. Ogni passo si fa con l'utente.
+3. **[FATTO il 17/12/2026] Passaggio in produzione (§12):** tabelle e dati live più recenti sul ramo `production` di Neon (§10); variabili del contesto di produzione su Netlify (`DATABASE_URL` del ramo `production`, `ADMIN_SESSION_SECRET` nuovo, `ADMIN_PASSWORD` scelta dall'utente), diverse da quelle del deploy preview; poi il merge della PR #2 in `main`. L'app v1 resta in `legacy/` e i suoi dati restano come archivio su Netlify Blobs.
