@@ -1,6 +1,12 @@
 node_modules/
 dist/
+dev-dist/
 .netlify/
 .env
 .env.*
 !.env.example
+*.local
+coverage/
+
+# Cartella di lavoro della skill di design
+.taste-skill/
