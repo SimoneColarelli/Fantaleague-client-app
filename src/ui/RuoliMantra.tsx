@@ -52,6 +52,17 @@ export function posizioneMantra(g: ConRuoli): number {
   return i < 0 ? ORDINE_MANTRA.length : i;
 }
 
+/** Per ordinare i giocatori di una lista: ruolo Mantra, poi nome. */
+export function perRuoloMantra<T extends { contratto: { giocatore: ConRuoli & { nome: string } } }>(
+  x: T,
+  y: T,
+): number {
+  return (
+    posizioneMantra(x.contratto.giocatore) - posizioneMantra(y.contratto.giocatore) ||
+    x.contratto.giocatore.nome.localeCompare(y.contratto.giocatore.nome, 'it')
+  );
+}
+
 /** Un ruolo Mantra nel suo cerchietto colorato; solo decorativo. */
 export function CerchioRuolo({ ruolo }: { ruolo: string }) {
   return (

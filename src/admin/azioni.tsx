@@ -21,42 +21,20 @@ export interface Azione {
   Icona: ComponentType<SVGProps<SVGSVGElement>>;
   /** Cerchio dell'icona: la tinta chiara su un fondo della stessa tinta. */
   bolla: string;
-  /** Bordo della scelta attiva. */
-  anello: string;
 }
 
 // Classi scritte per intero: Tailwind le trova solo così.
 export const AZIONI = {
-  convocati: {
-    Icona: IconaConvocati,
-    bolla: 'bg-op-convocati/15 text-op-convocati',
-    anello: 'ring-op-convocati',
-  },
-  scambio: { Icona: IconaOperazioni, bolla: 'bg-op-scambio/15 text-op-scambio', anello: 'ring-op-scambio' },
-  prestiti: { Icona: IconaPrestiti, bolla: 'bg-op-prestiti/15 text-op-prestiti', anello: 'ring-op-prestiti' },
-  svincolo: { Icona: IconaSvincolo, bolla: 'bg-op-svincolo/15 text-op-svincolo', anello: 'ring-op-svincolo' },
-  prolungamento: {
-    Icona: IconaProlungamento,
-    bolla: 'bg-op-prolungamento/15 text-op-prolungamento',
-    anello: 'ring-op-prolungamento',
-  },
-  'fine-prestito': {
-    Icona: IconaFinePrestito,
-    bolla: 'bg-op-fine-prestito/15 text-op-fine-prestito',
-    anello: 'ring-op-fine-prestito',
-  },
-  'movimento-fm': {
-    Icona: IconaMovimentoFm,
-    bolla: 'bg-op-movimento/15 text-op-movimento',
-    anello: 'ring-op-movimento',
-  },
-  aggiornamenti: {
-    Icona: IconaAggiornamento,
-    bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento',
-    anello: 'ring-op-aggiornamento',
-  },
-  asta: { Icona: IconaAsta, bolla: 'bg-op-asta/15 text-op-asta', anello: 'ring-op-asta' },
-  scadenze: { Icona: IconaScadenze, bolla: 'bg-op-scadenze/15 text-op-scadenze', anello: 'ring-op-scadenze' },
+  convocati: { Icona: IconaConvocati, bolla: 'bg-op-convocati/15 text-op-convocati' },
+  scambio: { Icona: IconaOperazioni, bolla: 'bg-op-scambio/15 text-op-scambio' },
+  prestiti: { Icona: IconaPrestiti, bolla: 'bg-op-prestiti/15 text-op-prestiti' },
+  svincolo: { Icona: IconaSvincolo, bolla: 'bg-op-svincolo/15 text-op-svincolo' },
+  prolungamento: { Icona: IconaProlungamento, bolla: 'bg-op-prolungamento/15 text-op-prolungamento' },
+  'fine-prestito': { Icona: IconaFinePrestito, bolla: 'bg-op-fine-prestito/15 text-op-fine-prestito' },
+  'movimento-fm': { Icona: IconaMovimentoFm, bolla: 'bg-op-movimento/15 text-op-movimento' },
+  aggiornamenti: { Icona: IconaAggiornamento, bolla: 'bg-op-aggiornamento/15 text-op-aggiornamento' },
+  asta: { Icona: IconaAsta, bolla: 'bg-op-asta/15 text-op-asta' },
+  scadenze: { Icona: IconaScadenze, bolla: 'bg-op-scadenze/15 text-op-scadenze' },
 } satisfies Record<string, Azione>;
 
 export type IdAzione = keyof typeof AZIONI;

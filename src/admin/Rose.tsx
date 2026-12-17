@@ -9,7 +9,7 @@ import { BarraNumeri } from '../ui/BarraNumeri';
 import { TitoloPagina } from '../ui/comuni';
 import { data as formattaData } from '../ui/formato';
 import { IconaAttenzione, IconaGiu } from '../ui/Icone';
-import { posizioneMantra, RuoliMantra } from '../ui/RuoliMantra';
+import { perRuoloMantra, RuoliMantra } from '../ui/RuoliMantra';
 import { Selettore } from '../ui/Selettore';
 import { inviaJson, useScrittura } from './api';
 import { ConDatiAdmin } from './comuni';
@@ -259,11 +259,6 @@ function Riepilogo({
   );
 }
 
-/** Giocatori in ordine di ruolo Mantra, poi di nome. */
-const perRuolo = (x: VistaGiocatore, y: VistaGiocatore) =>
-  posizioneMantra(x.contratto.giocatore) - posizioneMantra(y.contratto.giocatore) ||
-  x.contratto.giocatore.nome.localeCompare(y.contratto.giocatore.nome, 'it');
-
 function ListaRosa({
   vista,
   lega,
@@ -277,7 +272,7 @@ function ListaRosa({
   modifiche: Modifiche;
   onCambia: (contrattoId: number, campo: keyof Modifica, valore: boolean) => void;
 }) {
-  const giocatori = [...vista.lista].sort(perRuolo);
+  const giocatori = [...vista.lista].sort(perRuoloMantra);
   return (
     <div className="space-y-5">
       <section aria-labelledby="titolo-rosa">

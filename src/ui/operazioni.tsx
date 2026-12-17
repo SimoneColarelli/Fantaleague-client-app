@@ -71,6 +71,8 @@ export interface PropsCardOperazione extends Contesto {
   titolo?: string;
   /** Prima del titolo, per esempio l'icona colorata del tipo nell'area admin. */
   icona?: ReactNode;
+  /** Solo il contenuto, senza testata né sfondo: l'anteprima dentro la modale dell'admin, che fa da card. */
+  contenuto?: boolean;
 }
 
 export function CardOperazione({
@@ -80,27 +82,32 @@ export function CardOperazione({
   rialzata = false,
   titolo,
   icona,
+  contenuto = false,
   ...ctx
 }: PropsCardOperazione) {
   const Titolo = livello === 2 ? 'h2' : 'h3';
   return (
-    <article className={`rounded-3xl p-5 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
-      <header className={`flex justify-between gap-3 ${icona ? 'items-center' : 'items-baseline'}`}>
-        <div className="flex min-w-0 items-center gap-3">
-          {icona}
-          <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">{titolo ?? NOMI_TIPI[op.tipo]}</Titolo>
-        </div>
-        <time dateTime={op.data} className="num flex-none text-sm text-tenue">
-          {data(op.data)}
-        </time>
-      </header>
+    <article className={contenuto ? '' : `rounded-3xl p-5 ${rialzata ? 'bg-rialzo' : 'bg-superficie'}`}>
+      {!contenuto && (
+        <header className={`flex justify-between gap-3 ${icona ? 'items-center' : 'items-baseline'}`}>
+          <div className="flex min-w-0 items-center gap-3">
+            {icona}
+            <Titolo className="min-w-0 text-lg leading-6 font-bold tracking-tight">
+              {titolo ?? NOMI_TIPI[op.tipo]}
+            </Titolo>
+          </div>
+          <time dateTime={op.data} className="num flex-none text-sm text-tenue">
+            {data(op.data)}
+          </time>
+        </header>
+      )}
       {isAggiornamento(op.tipo) && (
         <p className="mt-1 text-sm text-secondario">
           {op.numeroRighe === 1 ? '1 giocatore cambia' : `${numero(op.numeroRighe)} giocatori cambiano`}
         </p>
       )}
 
-      <div className="mt-4">
+      <div className={contenuto ? '' : 'mt-4'}>
         {op.righe === null ? (
           <RigheDaCaricare op={op} ctx={ctx} rialzata={rialzata} />
         ) : (

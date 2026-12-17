@@ -15,7 +15,7 @@ import { CardOperazione } from '../ui/operazioni';
 import { posizioneMantra, RuoliMantra } from '../ui/RuoliMantra';
 import { Segmenti } from '../ui/Segmenti';
 import { Selettore, type OpzioneSelettore } from '../ui/Selettore';
-import { AggiungiGiocatori, Conguaglio, VoceGiocatore } from './simulatori/controlli';
+import { AggiungiGiocatori, Conguaglio, VoceGiocatore } from '../ui/sceltaGiocatori';
 
 type Scheda = 'scambio' | 'valore';
 
@@ -278,7 +278,7 @@ function LatoScambio({
 
       <div className="mt-3 space-y-2">
         <AggiungiGiocatori
-          squadra={nome}
+          sottotitolo={`ceduti da ${nome}`}
           giocatori={cedibili}
           scelti={senzaG.map((c) => c.contrattoId)}
           // Chi era già scelto tiene la quotazione scritta; i nuovi partono da quella del contratto.

@@ -1,6 +1,7 @@
-// Parti comuni dei moduli delle operazioni: il flusso controlla → anteprima →
-// registra (§7: ogni operazione ha un'anteprima e una conferma) e i campi
-// ricorrenti (squadra, giocatori, pagamento, data, clausole).
+// Il flusso controlla → anteprima → registra dei moduli che stanno nella
+// pagina (§7: ogni operazione ha un'anteprima e una conferma), come
+// l'aggiornamento dal listone, e il campo della data. Le operazioni del
+// Mercato hanno lo stesso flusso dentro la loro modale (modale.tsx).
 
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -8,21 +9,9 @@ import type { AnteprimaOperazioneApi, EsitoOperazioneApi } from '../shared/admin
 import type { VistaLega } from '../shared/lega';
 import { Campo, CLASSE_CAMPO } from '../ui/campi';
 import { numero } from '../ui/formato';
-import { IconaGiu } from '../ui/Icone';
 import { CardOperazione } from '../ui/operazioni';
 import { inviaJson, useScrittura } from './api';
 import { Avvisi, MessaggioErrore, MessaggioEsito, Pulsante } from './componenti';
-
-export {
-  AggiungiGiocatore,
-  CampoNumeroRialzato,
-  CampoPagamento,
-  GiocatoreScelto,
-  NESSUN_PAGAMENTO,
-  pagamentoRichiesta,
-  SceltaSquadra,
-  type ValorePagamento,
-} from '../ui/campi';
 
 /**
  * Modulo di un'operazione. "Controlla" chiede l'anteprima al server; la
@@ -166,20 +155,6 @@ export function CampoData({
         max={lega.oggi}
         onChange={(e) => onCambia(e.target.value)}
         className={CLASSE_CAMPO}
-      />
-    </Campo>
-  );
-}
-
-export function CampoClausole({ valore, onCambia }: { valore: string; onCambia: (v: string) => void }) {
-  return (
-    <Campo etichetta="Clausole e dettagli" aiuto="Facoltativo: compare nello storico pubblico.">
-      <textarea
-        value={valore}
-        onChange={(e) => onCambia(e.target.value)}
-        maxLength={2000}
-        rows={2}
-        className={`${CLASSE_CAMPO} h-auto min-h-11 resize-y py-2.5`}
       />
     </Campo>
   );
