@@ -54,12 +54,14 @@ interface Contesto {
   nomi: Map<number, string>;
   onApriGiocatore?: (giocatoreId: number) => void;
   apribile?: (giocatoreId: number) => boolean;
+  /** Negli aggiornamenti mostra, più spento, anche il valore di chi non cambia. */
+  valoriFermi?: boolean;
 }
 
 const nomeSquadra = (ctx: Contesto, id: number | null | undefined) =>
   id == null ? '' : (ctx.nomi.get(id) ?? `Squadra ${id}`);
 
-export interface PropsCardOperazione extends Contesto {
+export interface PropsCardOperazione extends Omit<Contesto, 'valoriFermi'> {
   op: OperazioneApi;
   /** Azioni in fondo alla scheda, per esempio "Annulla" nell'area admin. */
   piede?: ReactNode;
@@ -124,6 +126,19 @@ export function CardOperazione({
       {piede && <div className="mt-4">{piede}</div>}
     </article>
   );
+}
+
+/** Una parte delle righe di un aggiornamento, divise per squadra: il riepilogo dell'admin le mostra a gruppi. */
+export function RigheAggiornamento({
+  op,
+  righe,
+  nomi,
+}: {
+  op: OperazioneApi;
+  righe: RigaOperazioneApi[];
+  nomi: Map<number, string>;
+}) {
+  return <Colonne op={op} righe={righe} ctx={{ nomi, valoriFermi: true }} rialzata={false} />;
 }
 
 /** Cosa fa la squadra della colonna, sotto il suo nome. */
@@ -283,7 +298,7 @@ function valoreENota(r: RigaOperazioneApi, op: OperazioneApi, ctx: Contesto): { 
     case 'aggiornamento_totale':
     case 'aggiornamento_quotazioni':
     case 'aggiornamento_serie_a':
-      return aggiornamento(r, op.tipo);
+      return aggiornamento(r, op.tipo, ctx.valoriFermi ?? false);
     case 'asta':
     case 'svincolo':
       return { valore, nota: null };
@@ -292,7 +307,11 @@ function valoreENota(r: RigaOperazioneApi, op: OperazioneApi, ctx: Contesto): { 
   }
 }
 
-function aggiornamento(r: RigaOperazioneApi, tipo: TipoOperazione): { valore: ReactNode; nota: ReactNode } {
+function aggiornamento(
+  r: RigaOperazioneApi,
+  tipo: TipoOperazione,
+  valoriFermi: boolean,
+): { valore: ReactNode; nota: ReactNode } {
   const campo = tipo === 'aggiornamento_totale' ? 'valoreSvincolo' : 'quotazione';
   const principale = tipo !== 'aggiornamento_serie_a' && r.prima && r.dopo && r.prima[campo] !== r.dopo[campo];
   const d = r.dettagli as DettagliAggiornamento | null;
@@ -308,6 +327,8 @@ function aggiornamento(r: RigaOperazioneApi, tipo: TipoOperazione): { valore: Re
     valore = <span className="text-sm text-negativo">fuori Serie A</span>;
   } else if (d?.inSerieADopo === true) {
     valore = <span className="text-sm text-positivo">in Serie A</span>;
+  } else if (valoriFermi && tipo !== 'aggiornamento_serie_a' && r.dopo) {
+    valore = <span className="text-sm font-normal text-tenue">{numero(r.dopo[campo])}</span>;
   }
   const voci: string[] = [];
   if (r.prima && r.dopo) {

@@ -237,6 +237,7 @@ describe('aggiornamenti dal listone', () => {
       [1, true, ['M', 'C']],
       [3, false, ['Pc']],
     ]);
+    expect(r.nonTrovati).toEqual([3]);
   });
 
   it('quotazioni e Serie A: dq e valore restano fermi', () => {
@@ -251,6 +252,15 @@ describe('aggiornamenti dal listone', () => {
     const r = valore(calcolaAggiornamento({ ...base, tipo: 'serie_a' }));
     expect(r.contratti).toEqual([]);
     expect(r.giocatori).toHaveLength(2);
+  });
+
+  it('tra i non trovati c’è anche chi era già fuori dalla Serie A, che non cambia', () => {
+    const giaFuori = giocatori.map((g) => (g.giocatoreId === 3 ? { ...g, inSerieA: false } : g));
+    for (const tipo of ['totale', 'quotazioni', 'serie_a'] as const) {
+      const r = valore(calcolaAggiornamento({ ...base, giocatori: giaFuori, tipo }));
+      expect(r.nonTrovati).toEqual([3]);
+      expect(r.giocatori.map((g) => g.giocatoreId)).toEqual([1]);
+    }
   });
 
   it('tutti i tipi aggiornano ruolo e ruoli Mantra e segnalano i cambi di chi ha un contratto', () => {

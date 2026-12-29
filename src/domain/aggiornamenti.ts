@@ -62,6 +62,8 @@ export interface VariazioneContratto {
 export interface RisultatoAggiornamento {
   giocatori: VariazioneGiocatore[];
   contratti: VariazioneContratto[];
+  /** Id dei giocatori della lega assenti dal listone: escono dalla Serie A, o ne erano già fuori. */
+  nonTrovati: number[];
 }
 
 export interface InputAggiornamento {
@@ -123,8 +125,10 @@ export function calcolaAggiornamento(input: InputAggiornamento): Esito<Risultato
   const listonePerId = new Map(input.listone.map((g) => [g.idFantacalcio, g]));
 
   const giocatori: VariazioneGiocatore[] = [];
+  const nonTrovati: number[] = [];
   for (const g of input.giocatori) {
     const r = listonePerId.get(g.idFantacalcio);
+    if (!r) nonTrovati.push(g.giocatoreId);
     const prima: Anagrafica = {
       nome: g.nome,
       ruolo: g.ruolo,
@@ -167,5 +171,5 @@ export function calcolaAggiornamento(input: InputAggiornamento): Esito<Risultato
   }
   avvisi.push(...avvisiRuoli(conContratto));
 
-  return riuscito({ giocatori, contratti }, avvisi);
+  return riuscito({ giocatori, contratti, nonTrovati }, avvisi);
 }

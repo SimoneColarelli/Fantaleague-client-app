@@ -1,8 +1,9 @@
 // Aggiornamenti dal file 1 (§5.4). Il client legge il foglio «Tutti» del
 // listone e manda le righe; qui si confrontano con l'anagrafica e i contratti
-// aperti, si prepara l'anteprima con tutte le variazioni e, alla conferma, si
-// scrive tutto con poche istruzioni: un aggiornamento tocca centinaia di righe
-// e la function deve finire in pochi secondi.
+// aperti, si prepara l'anteprima con tutti i giocatori trovati e non trovati
+// e, alla conferma, si scrivono le sole variazioni con poche istruzioni: un
+// aggiornamento tocca centinaia di righe e la function deve finire in pochi
+// secondi.
 
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import * as s from '../../db/schema';
@@ -25,12 +26,15 @@ import {
   type PrestitoAperto,
   type Ruolo,
 } from '../../src/domain/tipi';
-import type { AnagraficaApi, DettagliAggiornamento, TipoOperazione } from '../../src/shared/api';
+import type { AnteprimaAggiornamentoApi } from '../../src/shared/admin';
+import type { AnagraficaApi, DettagliAggiornamento, RigaOperazioneApi, TipoOperazione } from '../../src/shared/api';
 import { salvaBackupAutomatico } from '../admin/backup';
 import type { Db } from '../db';
 import {
+  anteprimaOperazione,
   caricaFasce,
   inserisciOperazione,
+  rigaApi,
   statoContratto,
   type ContestoOperazione,
   type PianoOperazione,
@@ -77,6 +81,12 @@ interface ValoriGiocatore {
 export interface PianoAggiornamento extends PianoOperazione {
   contratti: ValoriContratto[];
   giocatori: ValoriGiocatore[];
+  /** Tutti i giocatori della lega, per il riepilogo prima della conferma: non si registra. */
+  confronto: AnteprimaAggiornamentoApi['confronto'];
+}
+
+export function anteprimaAggiornamento(piano: PianoAggiornamento): AnteprimaAggiornamentoApi {
+  return { ...anteprimaOperazione(piano), confronto: piano.confronto };
 }
 
 const anagrafica = ({ nome, ruolo, ruoli, squadraSerieA }: Anagrafica): AnagraficaApi => ({
@@ -167,8 +177,8 @@ export async function preparaAggiornamento(
     )),
   ];
 
-  const righe: RigaPiano[] = [...new Set([...giocatoreVariato.keys(), ...contrattoVariato.keys()])].map((id) => {
-    const g = perId.get(id)!;
+  const tutte: RigaPiano[] = anagrafiche.map((g) => {
+    const id = g.id;
     const vg = giocatoreVariato.get(id);
     const vc = contrattoVariato.get(id);
     const contratto = apertoDi.get(id);
@@ -198,12 +208,26 @@ export async function preparaAggiornamento(
     };
   });
   // Per squadra (chi non ha contratto in fondo), poi per ruolo e per nome.
-  righe.sort(
+  tutte.sort(
     (a, b) =>
       (a.daFantasquadraId ?? Infinity) - (b.daFantasquadraId ?? Infinity) ||
       RUOLI.indexOf(a.ruolo!) - RUOLI.indexOf(b.ruolo!) ||
       a.nome!.localeCompare(b.nome!, 'it'),
   );
+  const righe = tutte.filter((r) => giocatoreVariato.has(r.giocatoreId!) || contrattoVariato.has(r.giocatoreId!));
+
+  // Nel riepilogo chi ha un contratto mostra i suoi valori anche se restano fermi.
+  const conValori = (r: RigaPiano): RigaOperazioneApi => {
+    const contratto = apertoDi.get(r.giocatoreId!);
+    if (r.prima || !contratto) return rigaApi(r);
+    const stato = statoContratto(contratto);
+    return { ...rigaApi(r), prima: stato, dopo: stato };
+  };
+  const nonTrovati = new Set(esito.valore.nonTrovati);
+  const confronto: PianoAggiornamento['confronto'] = {
+    trovati: tutte.filter((r) => !nonTrovati.has(r.giocatoreId!)).map(conValori),
+    nonTrovati: tutte.filter((r) => nonTrovati.has(r.giocatoreId!)).map(conValori),
+  };
 
   return riuscito(
     {
@@ -212,6 +236,7 @@ export async function preparaAggiornamento(
       movimentiFm: [],
       squadre: [],
       avvisi,
+      confronto,
       contratti: variazioniContratti.map((v) => ({
         id: v.contrattoId,
         quotazione: v.dopo.quotazione,

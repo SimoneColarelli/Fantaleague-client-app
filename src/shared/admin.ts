@@ -5,7 +5,7 @@
 
 import type { TipoAggiornamento } from '../domain/aggiornamenti';
 import type { GiocatoreListone } from '../domain/listone';
-import type { DatiApi, OperazioneApi } from './api';
+import type { DatiApi, OperazioneApi, RigaOperazioneApi } from './api';
 
 /** Parola da digitare per confermare parametri e fasce (doppia conferma, §9). */
 export const PAROLA_CONFERMA = 'CONFERMO';
@@ -170,6 +170,20 @@ export interface AnteprimaOperazioneApi {
   operazione: OperazioneApi;
   fm: SaldoFmApi[];
   avvisi: string[];
+}
+
+/**
+ * Anteprima di un aggiornamento dal file 1: `operazione` ha solo le righe che
+ * cambiano, quelle da registrare; il confronto ha tutti i giocatori della
+ * lega, anche quelli che restano uguali. Chi ha un contratto ha sempre i
+ * valori prima e dopo.
+ */
+export interface AnteprimaAggiornamentoApi extends AnteprimaOperazioneApi {
+  confronto: {
+    trovati: RigaOperazioneApi[];
+    /** Assenti dal listone: chi esce ora dalla Serie A lo dice nei `dettagli`, gli altri erano già fuori. */
+    nonTrovati: RigaOperazioneApi[];
+  };
 }
 
 /** Esito di apertura o chiusura del mercato. */

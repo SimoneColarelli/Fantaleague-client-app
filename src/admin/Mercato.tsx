@@ -56,7 +56,7 @@ function SchedaAggiornamenti() {
             id="aggiornamento"
             icona={<Bolla azione="aggiornamenti" />}
             titolo="Aggiornamento dal listone"
-            descrizione="Carica il listone di Fantacalcio.it (file 1). Ogni tipo aggiorna anche ruoli, nome e squadra di Serie A; l’anteprima elenca ogni giocatore che cambia e segnala i cambi di ruolo. Prima di registrarlo si salva un backup."
+            descrizione="Carica il listone di Fantacalcio.it (file 1). Ogni tipo aggiorna anche ruoli, nome e squadra di Serie A; il riepilogo elenca tutti i giocatori della lega, trovati e non trovati, e segnala i cambi di ruolo. Prima di registrare si salva un backup."
           >
             <div role="group" aria-label="Nuovo aggiornamento" className="grid grid-cols-3 gap-2">
               {TIPI_AGGIORNAMENTO.map((t) => (
