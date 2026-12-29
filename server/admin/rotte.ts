@@ -21,7 +21,7 @@ import {
 } from '../../src/shared/admin';
 import { transazioneSu, type Db } from '../db';
 import { costruisciOperazioni, leggiDati } from '../letture';
-import { preparaAggiornamento, registraAggiornamento } from '../operazioni/aggiornamento';
+import { anteprimaAggiornamento, preparaAggiornamento, registraAggiornamento } from '../operazioni/aggiornamento';
 import { annullaOperazione, ultimaOperazione, verificaAnnullamento } from '../operazioni/annullamento';
 import {
   anteprimaOperazione,
@@ -230,18 +230,19 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
   // Con `?anteprima=1` verificano e calcolano senza scrivere; senza, ripetono
   // la verifica nella transazione e registrano.
 
-  async function operazione<R>(
+  async function operazione<R, P extends PianoOperazione>(
     c: Context,
     versione: number,
     richiesta: R,
-    prepara: (ctx: ContestoOperazione, r: R) => Promise<Esito<PianoOperazione>>,
+    prepara: (ctx: ContestoOperazione, r: R) => Promise<Esito<P>>,
     registra: (ctx: ContestoOperazione, r: R) => Promise<Esito<number>>,
     messaggio: string,
+    anteprima: (piano: P) => AnteprimaOperazioneApi = anteprimaOperazione,
   ) {
     if (c.req.query('anteprima') === '1') {
       const esito = await prepara(await contestoAnteprima(db!, oggiDa(dip.adesso)), richiesta);
       if (!esito.ok) throw new ErroreScrittura(422, messaggio, esito.errori);
-      return c.json<AnteprimaOperazioneApi>(anteprimaOperazione(esito.valore));
+      return c.json<AnteprimaOperazioneApi>(anteprima(esito.valore));
     }
     const { valore, esito } = await eseguiScrittura(scrittura(), versione, async (ctx) => {
       const registrata = await registra(ctx, richiesta);
@@ -342,6 +343,7 @@ export function creaRotteAdmin(dip: DipendenzeAdmin) {
         (ctx, r) => preparaAggiornamento(tipo, ctx, r),
         (ctx, r) => registraAggiornamento(tipo, ctx, r),
         "L'aggiornamento non si può registrare.",
+        anteprimaAggiornamento,
       );
     });
   }

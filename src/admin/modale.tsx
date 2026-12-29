@@ -89,6 +89,7 @@ export function FlussoModale<R, A = AnteprimaOperazioneApi>({
   lega,
   testoConferma,
   testoEsito,
+  testoAnteprima = 'Anteprima: così comparirà nello storico.',
   anteprima: mostraAnteprima,
   children,
 }: {
@@ -105,6 +106,8 @@ export function FlussoModale<R, A = AnteprimaOperazioneApi>({
   lega: VistaLega;
   testoConferma: string;
   testoEsito: string;
+  /** Sopra l'anteprima: cosa mostra. */
+  testoAnteprima?: string;
   /** Come mostrare l'anteprima, se non è un'operazione con la sua card. */
   anteprima?: (a: A) => ReactNode;
   children: ReactNode;
@@ -171,7 +174,7 @@ export function FlussoModale<R, A = AnteprimaOperazioneApi>({
       <div className="space-y-4 px-5 pt-1 pb-4">
         {inAnteprima ? (
           <>
-            <p className="text-sm font-medium text-dato">Anteprima: così comparirà nello storico.</p>
+            <p className="text-sm font-medium text-dato">{testoAnteprima}</p>
             {mostraAnteprima ? (
               mostraAnteprima(anteprima.data as A)
             ) : (
@@ -222,11 +225,7 @@ export function FlussoModale<R, A = AnteprimaOperazioneApi>({
   );
 }
 
-/**
- * L'operazione calcolata dal server: prima gli avvisi, che negli aggiornamenti
- * non devono finire in fondo a centinaia di righe, poi la card dello storico e
- * gli FM che cambiano.
- */
+/** L'operazione calcolata dal server: gli avvisi, la card dello storico e gli FM che cambiano. */
 function AnteprimaCard({ anteprima, lega }: { anteprima: AnteprimaOperazioneApi; lega: VistaLega }) {
   const cambiati = anteprima.fm.filter((s) => s.prima !== s.dopo);
   return (

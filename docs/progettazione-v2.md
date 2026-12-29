@@ -324,7 +324,8 @@ Regole comuni:
 - una quotazione vuota o pari a 0 vale 1;
 - a ogni import, di qualunque tipo, si aggiornano anche nome, ruolo (P/D/C/A), ruoli Mantra e squadra di Serie A nell'anagrafica dei giocatori presenti nel foglio "Tutti";
 - **controllo dei ruoli:** l'anteprima elenca i giocatori con contratto che cambiano ruolo, in due avvisi separati (ruolo classico e ruoli Mantra, perché le sigle si somigliano). A mercato chiuso avvisa anche se l'aggiornamento porta una squadra fuori regola (§5.2), per esempio un portiere che diventa difensore e lascia la squadra sotto i portieri minimi, o troppe uscite dalla Serie A; i problemi che c'erano già non si ripetono. Sono avvisi, non blocchi;
-- il flusso è sempre: carico il file → anteprima con l'elenco delle variazioni → conferma → operazione registrata, annullabile;
+- il flusso è sempre: carico il file → riepilogo → conferma → operazione registrata, annullabile;
+- **riepilogo prima della conferma** (*29/12/2026*), uguale per i tre tipi: tutti i giocatori della lega, anche quelli che non cambiano. In cima, in una sezione in evidenza, i **non trovati** nel foglio "Tutti": prima chi con l'aggiornamento esce dalla Serie A, poi chi ne era già fuori. Sotto, tutti i **trovati**, divisi per squadra, con i valori nuovi o, più spenti, quelli rimasti uguali;
 - se più del 10% dei giocatori con contratto risulterebbe fuori dalla Serie A, l'anteprima avvisa di controllare il file (per esempio un foglio sbagliato).
 
 Come funziona:

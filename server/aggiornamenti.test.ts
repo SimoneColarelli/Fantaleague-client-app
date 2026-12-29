@@ -6,7 +6,7 @@ import { leggiListone, type GiocatoreListone } from '../src/domain/listone';
 import { leggiFoglio } from '../src/domain/test/datiReali';
 import { valoreSvincolo } from '../src/domain/valore';
 import { FASCE_PREDEFINITE } from '../src/domain/fasce';
-import type { AnteprimaOperazioneApi, DatiAdminApi, EsitoOperazioneApi, OperazioniAdminApi } from '../src/shared/admin';
+import type { AnteprimaAggiornamentoApi, DatiAdminApi, EsitoOperazioneApi, OperazioniAdminApi } from '../src/shared/admin';
 import type { ContrattoApi, DettagliAggiornamento, OperazioniApi } from '../src/shared/api';
 import type { Db } from './db';
 import { chiama, creaAppProva, dati, esito, scrivi, sessione, type App } from './test/admin';
@@ -28,7 +28,7 @@ function istantanea(d: DatiAdminApi) {
 
 const percorso = (tipo: string) => `/api/admin/import/aggiornamento-${tipo}`;
 
-async function anteprima(app: App, tipo: string, listone: GiocatoreListone[]): Promise<AnteprimaOperazioneApi> {
+async function anteprima(app: App, tipo: string, listone: GiocatoreListone[]): Promise<AnteprimaAggiornamentoApi> {
   return esito(await scrivi(app, 'POST', `${percorso(tipo)}?anteprima=1`, { data: OGGI, listone }));
 }
 
@@ -78,7 +78,7 @@ describe('aggiornamenti dal file 1', () => {
       }));
   }
 
-  it('totale: anteprima con le sole variazioni, registrazione e annullamento', async () => {
+  it('totale: anteprima con le variazioni da registrare, registrazione e annullamento', async () => {
     const prima = await dati(app);
     const thuram = contratto(prima, 'Thuram');
     const paz = contratto(prima, 'Paz N.');
@@ -149,6 +149,60 @@ describe('aggiornamenti dal file 1', () => {
     expect(s.operazione.righe!.map((r) => [r.nome, r.prima, r.dettagli])).toEqual([
       ['Paz N.', null, { inSerieAPrima: true, inSerieADopo: false }],
     ]);
+  });
+
+  it('il riepilogo ha tutti i giocatori della lega, divisi tra trovati e non trovati, per ogni tipo', async () => {
+    const prima = await dati(app);
+    const thuram = contratto(prima, 'Thuram');
+    const paz = contratto(prima, 'Paz N.');
+    const vicario = contratto(prima, 'Vicario');
+    // Vicario è già fuori dalla Serie A: manca dal listone ma non cambia.
+    const serieA = (inSerieA: boolean) =>
+      scrivi(app, 'POST', '/api/admin/rose', { modifiche: [{ contrattoId: vicario.id, inSerieA }] });
+    await esito(await serieA(false));
+    const listone = listoneCon(prima, {
+      quota: [['Thuram', thuram.quotazione + 3]],
+      fuori: ['Paz N.', 'Vicario'],
+    });
+    const nomi = (righe: { nome: string | null }[]) => righe.map((r) => r.nome!).sort();
+    const valori = (c: ContrattoApi) => ({ quotazione: c.quotazione, dq: c.dq, valoreSvincolo: c.valoreSvincolo });
+
+    for (const [tipo, cambiano] of [
+      ['totale', ['Paz N.', 'Thuram']],
+      ['quotazioni', ['Paz N.', 'Thuram']],
+      ['serie-a', ['Paz N.']],
+    ] as const) {
+      const { operazione, confronto } = await anteprima(app, tipo, listone);
+      // Si registrano solo le variazioni.
+      expect(nomi(operazione.righe!)).toEqual(cambiano);
+
+      expect(nomi(confronto.nonTrovati)).toEqual(['Paz N.', 'Vicario']);
+      expect(confronto.nonTrovati.find((r) => r.nome === 'Paz N.')).toMatchObject({
+        daFantasquadraId: paz.fantasquadraId,
+        prima: valori(paz),
+        dopo: valori(paz),
+        dettagli: { inSerieAPrima: true, inSerieADopo: false },
+      });
+      expect(confronto.nonTrovati.find((r) => r.nome === 'Vicario')).toMatchObject({ dettagli: null });
+
+      // I trovati ci sono tutti; chi non cambia ha i valori fermi.
+      expect(nomi(confronto.trovati)).toEqual(
+        prima.contratti
+          .map((c) => c.giocatore.nome)
+          .filter((n) => n !== 'Paz N.' && n !== 'Vicario')
+          .sort(),
+      );
+      const falcone = contratto(prima, 'Falcone');
+      expect(confronto.trovati.find((r) => r.nome === 'Falcone')).toMatchObject({
+        prima: valori(falcone),
+        dopo: valori(falcone),
+        dettagli: null,
+      });
+      expect(confronto.trovati.find((r) => r.nome === 'Thuram')!.dopo!.quotazione).toBe(
+        thuram.quotazione + (tipo === 'serie-a' ? 0 : 3),
+      );
+    }
+    await esito(await serieA(true));
   });
 
   it('annullando, la Serie A cambiata a mano dopo l’aggiornamento resta com’è', async () => {
